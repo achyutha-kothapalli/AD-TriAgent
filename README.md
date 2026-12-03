@@ -22,7 +22,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 
 ```text
 MetaDrive generator -> scenario JSON -> LangGraph triage workflow -> human-review gate
-                                          |         |                    |
+                                             |            |              |
 React case room <----- FastAPI <----- expert comments     |              v
 Slack <-------------------- notification outbox ----------+       NetworkX rule graph
 ```
