@@ -4,6 +4,11 @@
 
 FastAPI owns scenario data, numerical evidence extraction, case state, and optional outbound Slack notifications. The React browser receives replay data and approved public case state; it never receives LLM-provider or notification credentials.
 
+`app.main` is the composition root only. HTTP routes are grouped under `app.api`
+(`scenarios`, `cases`, `rules`, and `health`), while the Pydantic models in
+`app.models` define external request/response contracts. This is a deliberate
+handoff seam: a route change should not require editing workflow construction.
+
 ## Data flow
 
 1. `app.scenarios.generate` drives a procedural `MetaDriveEnv` for each deterministic seed.
