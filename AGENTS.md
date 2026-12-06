@@ -68,7 +68,8 @@ pnpm run build
 The MetaDrive/Panda3D dependency may be restricted by Windows Application Control.
 Do not remove MetaDrive merely to make a local test pass. Run focused tests that do
 not need scenario generation when this environment limitation occurs, record the
-limitation, and keep CI responsible for a clean full-suite run.
+limitation, and keep `.github/workflows/ci.yml` responsible for a clean Linux
+full-suite run.
 
 ## Change rules
 

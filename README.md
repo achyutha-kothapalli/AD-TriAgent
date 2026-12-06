@@ -107,6 +107,11 @@ The system accelerates investigation and preserves shared context; it never turn
 
 ## Quality checks
 
+GitHub Actions runs the locked backend lint/test suite and the frontend type/build
+suite on pushes and pull requests targeting `main`, `develop`, or `production`.
+The workflow is the authoritative clean-Linux validation when a developer machine
+cannot load MetaDrive/Panda3D because of local application-control policy.
+
 ```powershell
 cd backend
 uv run pytest
