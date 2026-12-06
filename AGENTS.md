@@ -43,6 +43,26 @@ RAG_BACKEND=tfidf
 MLFLOW_ENABLED=false
 ```
 
+### Python version on Windows
+
+Use **CPython 3.12** for local Windows reproduction. The MetaDrive dependency
+pulls `pygame==2.6.1`; its locked Windows wheels support Python 3.11–3.13, but
+not Python 3.14. If uv selects Python 3.14, it falls back to a fragile pygame
+source build and can fail with `No module named 'distutils.msvccompiler'`.
+The repository root contains `.python-version` with this preference for uv.
+
+From `backend`, install and select the supported interpreter explicitly:
+
+```powershell
+uv python install 3.12
+$env:UV_LINK_MODE = "copy"
+uv sync --extra dev --python 3.12 --link-mode copy
+```
+
+Use `uv run --python 3.12 ...` for setup, tests, generation, and the backend
+server. Do not solve this error by adding private pygame build dependencies or by
+installing compiler toolchains; selecting Python 3.12 uses the published wheel.
+
 Copy `.env.example` to `.env` if needed. Never commit `.env`, `data/runtime`, or
 generated scenarios. Generated MetaDrive scenarios live in `data/generated/` and
 are intentionally ignored by Git.
@@ -51,9 +71,9 @@ Backend commands:
 
 ```powershell
 cd backend
-uv sync --extra dev
-uv run pytest
-uv run ruff check .
+uv sync --extra dev --python 3.12 --link-mode copy
+uv run --python 3.12 pytest
+uv run --python 3.12 ruff check .
 ```
 
 Frontend commands:

@@ -33,17 +33,23 @@ The browser uses its own Canvas replay of the MetaDrive-generated tracks, avoidi
 
 ### Prerequisites
 
-- Python 3.11 or newer, or [uv](https://docs.astral.sh/uv/)
+- [uv](https://docs.astral.sh/uv/) with **CPython 3.12** for local Windows work
 - Node.js 20 or newer
 - A MetaDrive-compatible Python environment (the backend resolves the official MetaDrive Git repository)
 
 Copy `.env.example` to `.env`, then run the following from separate terminals. `uv` is the recommended path because it resolves the official MetaDrive repository and its simulator dependencies.
 
+> On Windows, install and explicitly use Python 3.12. MetaDrive pulls
+> `pygame==2.6.1`; Python 3.14 has no compatible locked pygame wheel and can cause
+> uv to attempt a failing source build with a `distutils.msvccompiler` error.
+
 ```powershell
-uv sync --project backend --extra dev
+uv python install 3.12
 cd backend
-uv run python -m app.scenarios.generate --count 30 --output ../data/generated
-uv run uvicorn app.main:app --reload --port 8000
+$env:UV_LINK_MODE = "copy"
+uv sync --extra dev --python 3.12 --link-mode copy
+uv run --python 3.12 python -m app.scenarios.generate --count 30 --output ../data/generated
+uv run --python 3.12 uvicorn app.main:app --reload --port 8000
 ```
 
 On first generation, MetaDrive downloads its official simulator assets. Keep the generated `data/generated/` corpus local; it is deterministic and intentionally ignored by Git.
