@@ -8,8 +8,10 @@ import networkx as nx
 from networkx.readwrite import json_graph
 
 
-class KnowledgeGraph:
+class NetworkXKnowledgeGraph:
     """Small, portable knowledge graph for POC-scale provenance and rule lifecycle."""
+
+    backend_name = "networkx-json"
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -97,3 +99,8 @@ class KnowledgeGraph:
             for source, target, key, attributes in self.graph.edges(keys=True, data=True)
         ]
         return {"nodes": nodes, "edges": edges}
+
+
+# Keep the established import name as the legacy implementation while new code
+# depends on the repository protocol instead of a concrete storage engine.
+KnowledgeGraph = NetworkXKnowledgeGraph

@@ -63,3 +63,9 @@ vehicle telemetry or credentials to a shared demonstration deployment.
 The POC uses `AsyncSqliteSaver` for durable local checkpoints. SQLite is appropriate
 for a single demo instance. Replace it with LangGraph's PostgreSQL saver before
 running multiple backend workers or storing sensitive operational data.
+
+When `GRAPH_BACKEND=relate`, the RelateDB directory at `RELATE_GRAPH_PATH` is also
+single-process/single-writer. Keep it on the persistent runtime volume and run one
+FastAPI worker only. Do not mount that path into multiple writable replicas. See
+[the RelateDB graph guide](relate-graph.md) for the verified migration procedure
+and operational limits.

@@ -6,7 +6,7 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.graph.store import KnowledgeGraph
+from app.graph.contracts import KnowledgeGraphRepository
 from app.scenarios.repository import ScenarioRepository
 from app.services.cases import CaseStore, now
 from app.services.evidence import EvidenceExtractor
@@ -42,7 +42,7 @@ class TriageWorkflow:
         self,
         scenarios: ScenarioRepository,
         cases: CaseStore,
-        knowledge_graph: KnowledgeGraph,
+        knowledge_graph: KnowledgeGraphRepository,
         extractor: EvidenceExtractor,
         narrator: TriageNarrator,
         retriever: GuidanceRetriever,

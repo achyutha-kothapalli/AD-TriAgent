@@ -25,7 +25,7 @@ relevant module documentation before changing behavior.
 | Workflow | LangGraph node order and human-review gate | `backend/app/workflows/triage.py` |
 | Deterministic triage | Metric extraction and failure-family routing | `backend/app/services/evidence.py` |
 | Retrieval | Approved RAG documents, chunking, lexical/Qdrant retrieval | `backend/app/services/retrieval.py`, `docs/rag.md` |
-| Case/rule provenance | JSON case store, NetworkX graph, rule lifecycle | `backend/app/services/cases.py`, `backend/app/graph/store.py`, `backend/app/services/rules.py` |
+| Case/rule provenance | JSON case store, selectable NetworkX/RelateDB graph, rule lifecycle | `backend/app/services/cases.py`, `backend/app/graph/contracts.py`, `backend/app/graph/factory.py`, `backend/app/graph/relate_store.py`, `backend/app/services/rules.py` |
 | Customer ingestion | Canonical scenario mapping from external telemetry | `backend/app/integrations/telemetry_adapter.py`, `docs/data-contract.md` |
 | Simulation | MetaDrive corpus generation and replay files | `backend/app/scenarios/` |
 | Frontend | React review workspace and API shapes | `frontend/src/` |
@@ -97,13 +97,15 @@ full-suite run.
 2. Update the relevant contract, tests, and documentation in the same change.
 3. For an API response change, inspect `backend/app/models.py`, routes, workflow
    output, `frontend/src/types.ts`, and the affected React component.
-4. For a RAG change, preserve document approval metadata, corpus versioning,
+4. For a graph backend change, preserve the repository contract, parameterized
+   Cypher boundary, backend parity tests, and single-writer deployment limit.
+5. For a RAG change, preserve document approval metadata, corpus versioning,
    failure-family filtering, passage citations, and the advisory decision boundary.
-5. For workflow changes, preserve the explicit `awaiting_human_review` state and
+6. For workflow changes, preserve the explicit `awaiting_human_review` state and
    trace/observer coverage.
-6. Use Pydantic models for new external/API contracts; avoid adding new broad
+7. Use Pydantic models for new external/API contracts; avoid adding new broad
    `dict[str, Any]` payloads.
-7. Do not make an automatic rule activation or an LLM safety decision.
+8. Do not make an automatic rule activation or an LLM safety decision.
 
 ## Completion checklist
 

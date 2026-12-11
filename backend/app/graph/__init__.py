@@ -1,1 +1,1 @@
-"""NetworkX-backed triage knowledge graph."""
+"""Selectable provenance-graph persistence implementations."""

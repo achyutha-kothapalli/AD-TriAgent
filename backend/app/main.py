@@ -16,7 +16,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from app.api import cases, health, rules, scenarios
 from app.collaboration.dispatcher import SlackNotifier
 from app.config import get_settings
-from app.graph.store import KnowledgeGraph
+from app.graph.factory import create_knowledge_graph
 from app.scenarios.repository import ScenarioRepository
 from app.services.cases import CaseStore
 from app.services.evidence import EvidenceExtractor
@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
         await checkpointer.setup()
         app.state.scenarios = ScenarioRepository(settings.scenario_path)
         app.state.cases = CaseStore(settings.runtime_path / "cases.json")
-        app.state.graph = KnowledgeGraph(settings.runtime_path / "rule_graph.json")
+        app.state.graph = create_knowledge_graph(settings)
         app.state.extractor = EvidenceExtractor()
         app.state.rules = RuleMiner(app.state.extractor)
         app.state.narrator = TriageNarrator(settings)

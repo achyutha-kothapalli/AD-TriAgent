@@ -11,7 +11,7 @@ async def health(request: Request) -> HealthStatus:
     return HealthStatus(
         status="ok",
         scenario_count=len(service(request, "scenarios").all()),
-        knowledge_graph="networkx-json",
+        knowledge_graph=service(request, "graph").backend_name,
         investigation_guidance="approved-chunked-rag-documents",
     )
 

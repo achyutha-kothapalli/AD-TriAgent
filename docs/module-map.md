@@ -10,7 +10,7 @@ boundaries in [architecture.md](architecture.md).
 | LangGraph node/route | `workflows/triage.py` | `main.py`, `services/observability.py`, `services/mlflow_tracing.py`, `tests/test_case_workflow.py` | workflow test plus trace assertions |
 | RAG corpus/retrieval | `services/retrieval.py`, `knowledge/documents/` | `docs/rag.md`, `services/narrator.py`, frontend guidance component, `tests/test_retrieval.py` | lexical and Qdrant retrieval tests |
 | Customer telemetry mapping | `integrations/telemetry_adapter.py` | `models.py`, `customer_profiles/`, `samples/customer_telemetry/`, `docs/data-contract.md` | adapter tests with profile fixture |
-| Rule lifecycle | `services/rules.py`, `graph/store.py` | case service, review routes, `tests/test_case_workflow.py` | rule proposal, test, approval flow |
+| Rule lifecycle / provenance graph | `services/rules.py`, `graph/contracts.py`, `graph/store.py`, `graph/relate_store.py` | graph factory, case service, review routes, `tests/test_graph_backends.py`, `tests/test_case_workflow.py` | backend parity plus rule proposal, test, approval flow |
 | API contract | `models.py`, `api/` routes | `frontend/src/types.ts`, API client, workflow output | route contract test + frontend build |
 | UI/review workspace | `frontend/src/components/` | `frontend/src/api.ts`, `frontend/src/types.ts`, backend response contract | `pnpm run check`, `pnpm run build` |
 | Deployment/configuration | `config.py`, `.env.example`, `compose.yaml` | README, deployment docs | container/config smoke test |

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     data_dir: str = "data/generated"
     runtime_dir: str = "data/runtime"
+    graph_backend: Literal["networkx", "relate"] = "networkx"
+    relate_graph_path: str = "data/runtime/relate_graph"
     llm_api_key: str | None = None
     llm_model: str = ""
     llm_base_url: str | None = None
@@ -54,6 +57,10 @@ class Settings(BaseSettings):
     @property
     def qdrant_local_directory(self) -> Path:
         return self._path_from_root(self.qdrant_local_path)
+
+    @property
+    def relate_graph_directory(self) -> Path:
+        return self._path_from_root(self.relate_graph_path)
 
     @property
     def mlflow_local_database(self) -> Path:

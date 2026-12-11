@@ -12,6 +12,7 @@ dependencies = [
   "uvicorn[standard]>=0.30,<1",
   "pydantic-settings>=2.6,<3",
   "networkx>=3.3,<4",
+  "relate-db>=1.1,<2",
   "httpx>=0.27,<1",
   "openai>=1.55,<2",
   "langgraph>=1.0.2,<2",

@@ -15,7 +15,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - Reproducible corpus evaluation and per-node workflow telemetry, with no automatic rule activation.
 - FastAPI endpoints for triage cases, comments, rule candidates, testing, and owner approval.
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
-- A lightweight NetworkX knowledge graph persisted as portable JSON, with no database service to operate.
+- Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.
 - Optional Slack notifications for durable case updates.
 
 ## Architecture
@@ -24,7 +24,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 MetaDrive generator -> scenario JSON -> LangGraph triage workflow -> human-review gate
                                              |            |              |
 React case room <----- FastAPI <----- expert comments     |              v
-Slack <-------------------- notification outbox ----------+       NetworkX rule graph
+Slack <-------------------- notification outbox ----------+  NetworkX JSON / RelateDB graph
 ```
 
 The browser uses its own Canvas replay of the MetaDrive-generated tracks, avoiding a graphical simulator dependency during a live demo. The source trajectories and scene metadata still originate from MetaDrive. An optional renderer script can be added later for recorded simulator video.
@@ -107,9 +107,20 @@ Inside Compose, the backend uses `http://qdrant:6333`. For a managed instance,
 set `QDRANT_URL` and `QDRANT_API_KEY` as deployment secrets. The active backend
 and collection are exposed through `/api/investigation-sources`.
 
+### Optional RelateDB provenance graph
+
+The default `GRAPH_BACKEND=networkx` preserves the portable NetworkX + JSON
+baseline. Set `GRAPH_BACKEND=relate` to use the embedded RelateDB/Cypher graph at
+`RELATE_GRAPH_PATH=data/runtime/relate_graph`. This is a standalone implementation
+behind the same application contract—not a live mirror of the NetworkX graph.
+
+RelateDB is appropriate for this single-process POC. Do not run multiple FastAPI
+workers or replicas against the same store. The [RelateDB graph guide](docs/relate-graph.md)
+documents backend parity tests and the explicit, verified JSON-graph migration.
+
 ### Human decision boundary
 
-The system accelerates investigation and preserves shared context; it never turns an AI suggestion into a safety decision by itself. LangGraph persists the case in `awaiting_human_review` after extracting evidence and assigning reviewers. The system owner approves rule activation only after a passing regression test, while every expert comment, candidate rule, test result, and approval is retained as case provenance in the NetworkX knowledge graph.
+The system accelerates investigation and preserves shared context; it never turns an AI suggestion into a safety decision by itself. LangGraph persists the case in `awaiting_human_review` after extracting evidence and assigning reviewers. The system owner approves rule activation only after a passing regression test, while every expert comment, candidate rule, test result, and approval is retained as case provenance in the selected graph backend.
 
 ## Quality checks
 

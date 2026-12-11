@@ -15,7 +15,7 @@ handoff seam: a route change should not require editing workflow construction.
 2. The generator writes a 150-frame, 10 Hz replay document with a disengagement anchor at frame 100.
 3. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, assigns the relevant expert route, then sets a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
 4. The default local TF-IDF retriever, or an optional Qdrant dense-vector retriever with approved-document, corpus-version, and failure-family metadata filters, provides cited document passages from an allow-listed corpus of project-authored review guides. A LangChain OpenAI-compatible model may draft an explanation inside the workflow, but it may not overwrite numerical evidence, change the route, establish a root cause, or activate a rule.
-5. Comments create provenance-linked candidate rules in the NetworkX graph.
+5. Comments create provenance-linked candidate rules in the selected provenance graph backend.
 6. A candidate is tested on the corpus, then only a system owner may activate a passing rule.
 
 ## Agent workflow
@@ -35,11 +35,18 @@ across workers or storing sensitive operational data.
 See [retrieval-grounded investigation guidance](rag.md) for the source policy,
 implementation, and evaluation plan.
 
-## Lightweight knowledge graph
+## Selectable provenance graph
 
-`NetworkX.MultiDiGraph` persists at `data/runtime/rule_graph.json`. Nodes represent scenarios, cases, evidence, decisions, collaborators, comments, and rule versions. Edges preserve relationships such as `SUPPORTS`, `AUTHORED`, `PROPOSES`, and `DERIVED_FROM`.
+`KnowledgeGraphRepository` isolates triage and rule-lifecycle code from graph
+persistence. `GRAPH_BACKEND=networkx` is the default `NetworkX.MultiDiGraph`
+baseline persisted at `data/runtime/rule_graph.json`. `GRAPH_BACKEND=relate`
+selects a parallel RelateDB directory store at `data/runtime/relate_graph/`.
 
-The JSON artifact can be visualized in the frontend later or imported into a graph database if scale requires it. It is deliberately sufficient for a 30-case hackathon corpus without Docker or another managed service.
+Both implementations preserve the same nodes—scenarios, cases, evidence,
+decisions, collaborators, comments, and rule versions—and edges such as
+`SUPPORTS`, `AUTHORED`, `PROPOSES`, and `DERIVED_FROM`. The backend is selected
+once at startup; normal operation never dual-writes. See [RelateDB graph backend](relate-graph.md)
+for migration, contract testing, and the single-process deployment boundary.
 
 ## Notification adapter
 
