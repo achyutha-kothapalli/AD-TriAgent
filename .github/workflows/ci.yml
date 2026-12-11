@@ -1,42 +1,55 @@
-name: CI
+name: Continuous integration
 
 on:
   push:
+    branches: [main, develop, production]
   pull_request:
+    branches: [main, develop, production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    name: Backend contracts and tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
-          version: "latest"
-      - name: Install backend
-        run: uv sync --project backend --extra dev --frozen
-      - name: Test backend
-        run: uv run --project backend pytest
-      - name: Lint backend
-        run: uv run --project backend ruff check .
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install locked Python dependencies
+        run: uv sync --frozen --extra dev
+      - name: Lint
+        run: uv run ruff check .
+      - name: Test
+        run: uv run pytest
 
   frontend:
-    runs-on: ubuntu-latest
+    name: Frontend type check and build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - name: Install frontend
-        working-directory: frontend
+          node-version: 20
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install locked JavaScript dependencies
         run: pnpm install --frozen-lockfile
-      - name: Check frontend
-        working-directory: frontend
+      - name: Type check
         run: pnpm run check
-      - name: Build frontend
-        working-directory: frontend
+      - name: Production build
         run: pnpm run build

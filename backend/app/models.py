@@ -3,7 +3,17 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ApiModel(BaseModel):
+    """Permissive API-boundary base while POC persistence remains JSON-backed.
+
+    Extra fields are retained so a newer server can preserve provenance written by
+    an older version during incremental migrations.
+    """
+
+    model_config = ConfigDict(extra="allow")
 
 
 class FailureFamily(str, Enum):
@@ -21,26 +31,26 @@ class RuleStatus(str, Enum):
     REJECTED = "rejected"
 
 
-class CommentCreate(BaseModel):
+class CommentCreate(ApiModel):
     author: str = Field(min_length=2, max_length=80)
     role: str = Field(min_length=2, max_length=120)
     body: str = Field(min_length=4, max_length=4000)
     is_simulated_persona: bool = False
 
 
-class RuleApproval(BaseModel):
+class RuleApproval(ApiModel):
     owner: str = Field(min_length=2, max_length=80)
     note: str = Field(default="", max_length=1000)
 
 
-class CaseReview(BaseModel):
+class CaseReview(ApiModel):
     reviewer: str = Field(min_length=2, max_length=80)
     reviewer_role: str = Field(min_length=2, max_length=120)
     action: Literal["approve", "request_more_evidence", "reject"]
     note: str = Field(default="", max_length=1000)
 
 
-class VehicleState(BaseModel):
+class VehicleState(ApiModel):
     id: str
     kind: str = "vehicle"
     x: float
@@ -50,7 +60,7 @@ class VehicleState(BaseModel):
     color: str = "#8bc7ff"
 
 
-class ReplayFrame(BaseModel):
+class ReplayFrame(ApiModel):
     index: int
     timestamp_s: float
     ego: VehicleState
@@ -59,7 +69,7 @@ class ReplayFrame(BaseModel):
     alerts: list[str] = Field(default_factory=list)
 
 
-class RoadLane(BaseModel):
+class RoadLane(ApiModel):
     """Static lane geometry extracted from the MetaDrive procedural road network."""
 
     id: str
@@ -68,7 +78,7 @@ class RoadLane(BaseModel):
     width_m: float
 
 
-class ScenarioRecord(BaseModel):
+class ScenarioRecord(ApiModel):
     id: str
     title: str
     source: str
@@ -78,3 +88,158 @@ class ScenarioRecord(BaseModel):
     frames: list[ReplayFrame]
     road_geometry: list[RoadLane] = Field(default_factory=list)
     labels: dict[str, Any] = Field(default_factory=dict)
+
+
+class ScenarioSummary(ApiModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    title: str
+    source: str
+    event_frame: int
+    metadata: dict[str, Any]
+
+
+class ScenarioPublic(ScenarioSummary):
+    sampling_hz: int
+    frames: list[ReplayFrame]
+    road_geometry: list[RoadLane] = Field(default_factory=list)
+
+
+class EvidenceItem(ApiModel):
+    metric: str
+    value: float
+    unit: str
+
+
+class RuleTestResult(ApiModel):
+    corpus_size: int
+    support: int
+    false_positives: int
+    precision: float
+    recall: float
+    passed: bool
+
+
+class RuleRecord(ApiModel):
+    id: str
+    version: int
+    status: RuleStatus
+    family: str
+    definition: str
+    test: RuleTestResult | None = None
+    approved_by: str | None = None
+    approval_note: str | None = None
+    provenance: dict[str, Any] | None = None
+
+
+class InvestigationDirection(ApiModel):
+    text: str
+    source_id: str
+    passage_id: str | None = None
+
+
+class InvestigationSource(ApiModel):
+    id: str
+    title: str
+    publisher: str
+    url: str
+    summary: str
+    reuse_basis: str
+    limitations: str
+    relevance_score: float
+
+
+class RetrievedPassage(ApiModel):
+    id: str
+    document_id: str
+    heading: str
+    text: str
+    checksum: str
+    relevance_score: float
+
+
+class InvestigationGuidance(ApiModel):
+    status: Literal["available", "disabled", "no_match"]
+    retrieval_method: str
+    decision_boundary: str
+    directions: list[InvestigationDirection] = Field(default_factory=list)
+    sources: list[InvestigationSource] = Field(default_factory=list)
+    retrieved_passages: list[RetrievedPassage] = Field(default_factory=list)
+    corpus_id: str | None = None
+    corpus_version: str | None = None
+    query_terms: list[str] = Field(default_factory=list)
+
+
+class NarrativeProvenance(ApiModel):
+    source: str
+    model: str | None = None
+    fallback_reason: str | None = None
+
+
+class TriageResult(ApiModel):
+    primary_family: str
+    primary_family_label: str
+    severity: str
+    confidence: float
+    evidence: list[EvidenceItem]
+    contributing_factors: list[str] = Field(default_factory=list)
+    active_rules: list[RuleRecord] = Field(default_factory=list)
+    narrative: str
+    narrative_provenance: NarrativeProvenance | None = None
+    investigation_guidance: InvestigationGuidance | None = None
+
+
+class ActivityRecord(ApiModel):
+    id: str
+    at: str
+    kind: str
+    actor: str
+    message: str
+
+
+class CommentRecord(CommentCreate):
+    id: str
+    at: str
+
+
+class HumanReview(ApiModel):
+    status: str
+    required: bool
+    reviewers: list[str]
+    decision_boundary: str
+    reviewed_by: str | None = None
+    reviewed_role: str | None = None
+    note: str | None = None
+
+
+class WorkflowMetadata(ApiModel):
+    engine: str
+    state: str
+    review_route: list[str]
+
+
+class CaseRecord(ApiModel):
+    id: str
+    scenario_id: str
+    scenario_title: str
+    status: str
+    created_at: str
+    triage: TriageResult
+    comments: list[CommentRecord] = Field(default_factory=list)
+    rules: list[RuleRecord] = Field(default_factory=list)
+    activity: list[ActivityRecord] = Field(default_factory=list)
+    workflow: WorkflowMetadata | None = None
+    human_review: HumanReview | None = None
+
+
+class CommentSubmission(ApiModel):
+    case: CaseRecord
+    rule: RuleRecord
+
+
+class HealthStatus(ApiModel):
+    status: Literal["ok"]
+    scenario_count: int
+    knowledge_graph: str
+    investigation_guidance: str
