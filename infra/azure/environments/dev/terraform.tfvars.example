@@ -1,0 +1,18 @@
+location     = "westeurope"
+project_name = "ad-triagent"
+environment  = "dev"
+
+# Bootstrap ACR first, then build/push digest-pinned images and use them here.
+backend_image  = "adtriagentdevacr.azurecr.io/backend@sha256:REPLACE_ME"
+frontend_image = "adtriagentdevacr.azurecr.io/frontend@sha256:REPLACE_ME"
+
+# Azure Container Apps uses separate public origins. Build the frontend with the
+# backend URL in VITE_API_URL, then add the frontend URL below before the final apply.
+cors_origins = ["https://replace-with-frontend-fqdn"]
+
+graph_backend = "relate"
+rag_backend   = "tfidf"
+
+tags = {
+  Owner = "replace-with-team"
+}

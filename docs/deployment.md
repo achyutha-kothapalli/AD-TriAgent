@@ -69,3 +69,14 @@ single-process/single-writer. Keep it on the persistent runtime volume and run o
 FastAPI worker only. Do not mount that path into multiple writable replicas. See
 [the RelateDB graph guide](relate-graph.md) for the verified migration procedure
 and operational limits.
+
+## AWS or Azure reference deployments
+
+The repository provides separate Terraform roots for AWS and Azure. Select one
+provider per environment; this is multi-cloud portability rather than a
+cross-cloud, active-active system. The current JSON case store and SQLite
+LangGraph checkpoint store require one backend replica regardless of provider.
+
+See [the multi-cloud deployment choice](multi-cloud-deployment.md) and the
+[infrastructure operator guide](../infra/README.md) for provider services,
+remote-state setup, image bootstrap, corpus seeding, and validation commands.

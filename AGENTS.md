@@ -29,6 +29,7 @@ relevant module documentation before changing behavior.
 | Customer ingestion | Canonical scenario mapping from external telemetry | `backend/app/integrations/telemetry_adapter.py`, `docs/data-contract.md` |
 | Simulation | MetaDrive corpus generation and replay files | `backend/app/scenarios/` |
 | Frontend | React review workspace and API shapes | `frontend/src/` |
+| Cloud infrastructure | AWS/Azure reference roots and shared workload guardrails | `infra/README.md`, `infra/modules/workload-contract/`, `infra/aws/`, `infra/azure/` |
 
 See [module ownership and change impact](docs/module-map.md) for required tests
 and dependent surfaces.
@@ -97,15 +98,17 @@ full-suite run.
 2. Update the relevant contract, tests, and documentation in the same change.
 3. For an API response change, inspect `backend/app/models.py`, routes, workflow
    output, `frontend/src/types.ts`, and the affected React component.
-4. For a graph backend change, preserve the repository contract, parameterized
+4. For a cloud-infrastructure change, preserve separate provider state, no secrets
+   in Terraform, single-writer guardrails, provider validation, and operator docs.
+5. For a graph backend change, preserve the repository contract, parameterized
    Cypher boundary, backend parity tests, and single-writer deployment limit.
-5. For a RAG change, preserve document approval metadata, corpus versioning,
+6. For a RAG change, preserve document approval metadata, corpus versioning,
    failure-family filtering, passage citations, and the advisory decision boundary.
-6. For workflow changes, preserve the explicit `awaiting_human_review` state and
+7. For workflow changes, preserve the explicit `awaiting_human_review` state and
    trace/observer coverage.
-7. Use Pydantic models for new external/API contracts; avoid adding new broad
+8. Use Pydantic models for new external/API contracts; avoid adding new broad
    `dict[str, Any]` payloads.
-8. Do not make an automatic rule activation or an LLM safety decision.
+9. Do not make an automatic rule activation or an LLM safety decision.
 
 ## Completion checklist
 

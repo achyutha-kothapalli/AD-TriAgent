@@ -69,6 +69,15 @@ root. This starts a production-shaped FastAPI backend and static frontend at the
 same local URLs. See the [deployment guide](docs/deployment.md) for environment and
 hosting details.
 
+### Optional AWS or Azure deployment reference
+
+The repository includes separate Terraform roots for an AWS ECS/Fargate or Azure
+Container Apps deployment. Select one cloud per environment; the design is
+portable, not active-active multi-cloud. Both roots enforce the current
+single-backend-replica limit and keep credentials out of Terraform state.
+
+See the [infrastructure guide](infra/README.md) and [cloud capability map](docs/multi-cloud-deployment.md).
+
 ## Scenario corpus
 
 The generator uses `MetaDriveEnv` to produce the road geometry and live vehicle tracks. It saves a compact browser replay format plus MetaDrive provenance (`seed`, map pattern, sampling rate, and generator version). Controlled fault overlays provide known labels and measurable telemetry patterns for the five triage families.

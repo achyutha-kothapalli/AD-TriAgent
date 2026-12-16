@@ -13,7 +13,7 @@ boundaries in [architecture.md](architecture.md).
 | Rule lifecycle / provenance graph | `services/rules.py`, `graph/contracts.py`, `graph/store.py`, `graph/relate_store.py` | graph factory, case service, review routes, `tests/test_graph_backends.py`, `tests/test_case_workflow.py` | backend parity plus rule proposal, test, approval flow |
 | API contract | `models.py`, `api/` routes | `frontend/src/types.ts`, API client, workflow output | route contract test + frontend build |
 | UI/review workspace | `frontend/src/components/` | `frontend/src/api.ts`, `frontend/src/types.ts`, backend response contract | `pnpm run check`, `pnpm run build` |
-| Deployment/configuration | `config.py`, `.env.example`, `compose.yaml` | README, deployment docs | container/config smoke test |
+| Deployment/configuration | `config.py`, `.env.example`, `compose.yaml`, `infra/` | README, deployment and multi-cloud docs, Terraform CI | container/config smoke test plus Terraform validation |
 
 ## Stable seams
 
