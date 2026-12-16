@@ -1,0 +1,20 @@
+aws_region   = "eu-central-1"
+project_name = "ad-triagent"
+environment  = "dev"
+
+# Apply once to create ECR repositories, build/push immutable images, then set
+# their digest-pinned references here before the second apply.
+backend_image  = "123456789012.dkr.ecr.eu-central-1.amazonaws.com/ad-triagent-dev-backend@sha256:REPLACE_ME"
+frontend_image = "123456789012.dkr.ecr.eu-central-1.amazonaws.com/ad-triagent-dev-frontend@sha256:REPLACE_ME"
+
+# Empty means the frontend and API share the ALB origin. The frontend image must
+# be built with VITE_API_URL="" for this deployment pattern.
+cors_origins = []
+
+# Keep the POC evidence-first and dependency-light by default.
+graph_backend = "relate"
+rag_backend   = "tfidf"
+
+tags = {
+  Owner = "replace-with-team"
+}
