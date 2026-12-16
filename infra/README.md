@@ -1,0 +1,97 @@
+# Multi-cloud deployment reference
+
+This directory is a **multi-cloud deployable reference**, not an active-active
+multi-cloud topology. Choose exactly one provider per environment and manage its
+state independently:
+
+| Choice | Root module | Workload services |
+| --- | --- | --- |
+| AWS | `infra/aws/environments/dev` | ECS Fargate, ALB, ECR, EFS, S3, CloudWatch |
+| Azure | `infra/azure/environments/dev` | Container Apps, ACR, Azure Files, Blob-capable Storage Account, Azure Monitor/Log Analytics |
+
+The shared `modules/workload-contract` module provides only the application
+contract and guardrails. Provider roots compose their own native networking,
+identity, runtime storage, and observability resources; there is no fragile
+`cloud = "aws" | "azure"` switch in a single Terraform state.
+
+## Current application boundary
+
+The current POC stores case state and LangGraph checkpoints locally. Both stacks
+therefore enforce **one backend replica**. `GRAPH_BACKEND=relate` remains safe
+only with one writer. Horizontal backend scaling must wait for the PostgreSQL
+persistence branch.
+
+Use `RAG_BACKEND=tfidf` by default. A managed Qdrant endpoint may be supplied,
+but this infrastructure intentionally does not operate a Qdrant cluster. Never
+place LLM, Qdrant, Slack, or MLflow credentials in `.tfvars`, state, source, or
+CI logs; inject them from the selected cloud's secret manager during an approved
+deployment.
+
+## Prerequisites
+
+- Terraform 1.16 or later.
+- An AWS account and AWS CLI/OIDC credentials, **or** an Azure subscription and
+  Azure CLI/OIDC credentials.
+- Docker plus permission to push immutable images to the selected cloud registry.
+- A remote-state bucket/container created under your organization's state and
+  access-control policy.
+
+## Validate without credentials or provisioning
+
+```powershell
+terraform fmt -check -recursive infra
+terraform -chdir=infra/aws/environments/dev init -backend=false
+terraform -chdir=infra/aws/environments/dev validate
+terraform -chdir=infra/azure/environments/dev init -backend=false
+terraform -chdir=infra/azure/environments/dev validate
+```
+
+The CI workflow performs these commands with `-backend=false`. It validates HCL
+and provider schemas only; it cannot plan against an account or create resources.
+
+## Deploy one provider
+
+1. Copy the selected `terraform.tfvars.example` and `backend.hcl.example` to
+   untracked local files.
+2. Configure encrypted remote state and locking. AWS uses S3 state; Azure uses
+   an Azure Storage backend. Do not share a state file across clouds.
+3. Bootstrap the provider registry once, push digest-pinned application images,
+   then run a full plan/apply. The first bootstrap may target only the registry
+   module; do not use targeted applies as a normal deployment practice.
+4. Run the provider's manual corpus-seeding workload once. It generates the 30
+   synthetic scenarios on the provider's persistent runtime volume.
+5. Verify `/health`, run a triage case, and inspect provider logs. Keep
+   `LLM_ENABLED=false` until an approved server-side secret is configured.
+
+The application images are separate from Terraform because image builds are an
+artifact-promotion concern, not an infrastructure-plan side effect.
+
+## Provider-specific notes
+
+### AWS
+
+The AWS root puts frontend and backend behind one ALB. The listener sends
+`/api/*`, `/health`, `/docs*`, and `/openapi.json` to FastAPI; all other traffic
+goes to the React Nginx container. Build the frontend with an empty
+`VITE_API_URL` so its relative API calls share that origin.
+
+EFS mounts at `/app/data`, holding both generated scenario JSON and the POC's
+runtime artifacts. S3 is a private, versioned corpus archive; the current app
+does not read directly from S3, so explicitly copy or seed the corpus into EFS.
+
+### Azure
+
+Azure Container Apps exposes separate backend and frontend origins. Build the
+frontend image with the backend Container App URL in `VITE_API_URL`, then set
+the deployed frontend URL in `cors_origins` before the final apply. Azure Files
+mounts at `/app/data`; start the generated Container Apps Job once to seed the
+synthetic corpus.
+
+## Out of scope by design
+
+- Cross-cloud replication, failover, or shared state.
+- Automatic LLM secret injection; the values must remain outside Terraform state.
+- Multi-replica backend operation before PostgreSQL persistence and a shared
+  LangGraph checkpointer are introduced.
+- Public production exposure without HTTPS/custom domains, identity, threat
+  modelling, a cost budget, and an operator review.

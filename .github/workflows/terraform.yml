@@ -1,0 +1,41 @@
+name: Terraform validation
+
+on:
+  push:
+    branches: [main, develop, production]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+  pull_request:
+    branches: [main, develop, production]
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: ${{ matrix.cloud }} Terraform validation
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cloud: aws
+            directory: infra/aws/environments/dev
+          - cloud: azure
+            directory: infra/azure/environments/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.16.1
+      - name: Check formatting
+        run: terraform fmt -check -recursive infra
+      - name: Initialize without remote state
+        run: terraform -chdir=${{ matrix.directory }} init -backend=false -lockfile=readonly
+      - name: Validate provider schema
+        run: terraform -chdir=${{ matrix.directory }} validate

@@ -22,3 +22,11 @@ output "backend_task_definition_arn" {
 output "ecs_cluster_arn" {
   value = module.services.cluster_arn
 }
+
+output "public_subnet_ids" {
+  value = module.network.public_subnet_ids
+}
+
+output "backend_security_group_id" {
+  value = module.network.backend_security_group_id
+}

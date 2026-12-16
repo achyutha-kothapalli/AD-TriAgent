@@ -17,3 +17,7 @@ output "container_registry_login_server" {
 output "runtime_storage_account" {
   value = module.platform.storage_account_name
 }
+
+output "resource_group_name" {
+  value = module.platform.resource_group_name
+}
