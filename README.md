@@ -16,6 +16,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - FastAPI endpoints for triage cases, comments, rule candidates, testing, and owner approval.
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
 - Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.
+- Selectable case persistence: JSON for the no-infrastructure demo or a PostgreSQL JSONB document envelope with Alembic migrations.
 - Optional Slack notifications for durable case updates.
 
 ## Architecture
@@ -126,6 +127,16 @@ behind the same application contract—not a live mirror of the NetworkX graph.
 RelateDB is appropriate for this single-process POC. Do not run multiple FastAPI
 workers or replicas against the same store. The [RelateDB graph guide](docs/relate-graph.md)
 documents backend parity tests and the explicit, verified JSON-graph migration.
+
+### Optional PostgreSQL case persistence
+
+The default `CASE_STORE_BACKEND=json` retains the zero-infrastructure local demo.
+Set `CASE_STORE_BACKEND=postgresql` with a server-only
+`DATABASE_URL=postgresql+psycopg://...`, then run the Alembic migration before
+starting the backend. PostgreSQL makes case documents durable and queryable; it
+does not yet remove the single-backend-replica constraint imposed by the SQLite
+LangGraph checkpoint and optional embedded RelateDB graph. See the
+[PostgreSQL persistence guide](docs/persistence.md).
 
 ### Human decision boundary
 

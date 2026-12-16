@@ -64,6 +64,14 @@ The POC uses `AsyncSqliteSaver` for durable local checkpoints. SQLite is appropr
 for a single demo instance. Replace it with LangGraph's PostgreSQL saver before
 running multiple backend workers or storing sensitive operational data.
 
+The default JSON case store is equally intended for the local synthetic demo. An
+operator can select `CASE_STORE_BACKEND=postgresql` to store case documents in
+PostgreSQL JSONB, after running the committed Alembic migration. This improves
+durability and enables indexed operational queries, but does not make the current
+workflow multi-replica because the checkpointer and optional embedded graph retain
+their single-writer limits. Follow the [PostgreSQL persistence guide](persistence.md)
+for secret handling, migration ownership, and local Compose setup.
+
 When `GRAPH_BACKEND=relate`, the RelateDB directory at `RELATE_GRAPH_PATH` is also
 single-process/single-writer. Keep it on the persistent runtime volume and run one
 FastAPI worker only. Do not mount that path into multiple writable replicas. See

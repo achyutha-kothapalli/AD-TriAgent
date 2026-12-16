@@ -7,6 +7,8 @@ services:
       CORS_ORIGINS: http://localhost:5173
       DATA_DIR: data/generated
       RUNTIME_DIR: data/runtime
+      CASE_STORE_BACKEND: ${CASE_STORE_BACKEND:-json}
+      DATABASE_URL: ${DATABASE_URL:-}
       LLM_ENABLED: ${LLM_ENABLED:-false}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
@@ -54,6 +56,24 @@ services:
     volumes:
       - qdrant-storage:/qdrant/storage
 
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-triagent}
+      POSTGRES_USER: ${POSTGRES_USER:-triagent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before enabling the postgres profile}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
 volumes:
   triage-runtime:
   qdrant-storage:
+  postgres-data:
