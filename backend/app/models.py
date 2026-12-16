@@ -241,5 +241,6 @@ class CommentSubmission(ApiModel):
 class HealthStatus(ApiModel):
     status: Literal["ok"]
     scenario_count: int
+    case_store: str
     knowledge_graph: str
     investigation_guidance: str

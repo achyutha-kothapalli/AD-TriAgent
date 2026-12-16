@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     data_dir: str = "data/generated"
     runtime_dir: str = "data/runtime"
+    case_store_backend: Literal["json", "postgresql"] = "json"
+    database_url: str | None = None
     graph_backend: Literal["networkx", "relate"] = "networkx"
     relate_graph_path: str = "data/runtime/relate_graph"
     llm_api_key: str | None = None

@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.graph.contracts import KnowledgeGraphRepository
 from app.scenarios.repository import ScenarioRepository
-from app.services.cases import CaseStore, now
+from app.services.cases import CaseRepository, now
 from app.services.evidence import EvidenceExtractor
 from app.services.mlflow_tracing import MLflowTracer
 from app.services.narrator import TriageNarrator
@@ -41,7 +41,7 @@ class TriageWorkflow:
     def __init__(
         self,
         scenarios: ScenarioRepository,
-        cases: CaseStore,
+        cases: CaseRepository,
         knowledge_graph: KnowledgeGraphRepository,
         extractor: EvidenceExtractor,
         narrator: TriageNarrator,
