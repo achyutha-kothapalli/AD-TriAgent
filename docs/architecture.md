@@ -2,7 +2,7 @@
 
 ## Trust boundary
 
-FastAPI owns scenario data, numerical evidence extraction, case state, and optional outbound Slack notifications. The React browser receives replay data and approved public case state; it never receives LLM-provider or notification credentials.
+FastAPI owns scenario data, numerical evidence extraction, case state, and optional outbound Slack notifications. Case state uses the local JSON store by default or an opt-in PostgreSQL JSONB document envelope. The React browser receives replay data and approved public case state; it never receives LLM-provider, database, or notification credentials.
 
 `app.main` is the composition root only. HTTP routes are grouped under `app.api`
 (`scenarios`, `cases`, `rules`, and `health`), while the Pydantic models in
@@ -28,9 +28,11 @@ extract evidence -> retrieve active rules -> retrieve investigation guidance -> 
 ```
 
 The graph state is server-authoritative and keyed by scenario ID. The POC uses a
-durable SQLite LangGraph checkpointer, which survives a local backend restart. A
-production deployment should replace it with a PostgreSQL checkpointer before scaling
-across workers or storing sensitive operational data.
+durable SQLite LangGraph checkpointer, which survives a local backend restart. An
+opt-in PostgreSQL case store makes case documents durable and queryable, but does
+not change this checkpointer. A production deployment should replace the
+checkpointer with a PostgreSQL-compatible implementation before scaling across
+workers or storing sensitive operational data.
 
 See [retrieval-grounded investigation guidance](rag.md) for the source policy,
 implementation, and evaluation plan.

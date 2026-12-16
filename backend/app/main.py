@@ -18,7 +18,7 @@ from app.collaboration.dispatcher import SlackNotifier
 from app.config import get_settings
 from app.graph.factory import create_knowledge_graph
 from app.scenarios.repository import ScenarioRepository
-from app.services.cases import CaseStore
+from app.services.case_store_factory import create_case_store
 from app.services.evidence import EvidenceExtractor
 from app.services.mlflow_tracing import MLflowTracer
 from app.services.narrator import TriageNarrator
@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
     async with AsyncSqliteSaver.from_conn_string(str(checkpoint_path)) as checkpointer:
         await checkpointer.setup()
         app.state.scenarios = ScenarioRepository(settings.scenario_path)
-        app.state.cases = CaseStore(settings.runtime_path / "cases.json")
+        app.state.cases = create_case_store(settings)
         app.state.graph = create_knowledge_graph(settings)
         app.state.extractor = EvidenceExtractor()
         app.state.rules = RuleMiner(app.state.extractor)
@@ -60,6 +60,7 @@ async def lifespan(app: FastAPI):
             yield
         finally:
             app.state.retriever.close()
+            app.state.cases.close()
 
 
 settings = get_settings()

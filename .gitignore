@@ -23,5 +23,6 @@ frontend/vite.config.d.ts
 .codex-finalizer/
 output/
 data/runtime/
+backend/mlruns/
 data/generated/*.json
 !data/generated/.gitkeep
