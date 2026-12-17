@@ -31,6 +31,29 @@ class RuleStatus(str, Enum):
     REJECTED = "rejected"
 
 
+class Principal(ApiModel):
+    """Authenticated server-side identity used for authorization and provenance."""
+
+    subject: str
+    display_name: str
+    roles: list[str] = Field(default_factory=list)
+    auth_mode: Literal["disabled", "oidc"]
+
+
+class AuditEvent(ApiModel):
+    id: str
+    at: str
+    actor_subject: str
+    actor_name: str
+    actor_roles: list[str] = Field(default_factory=list)
+    action: str
+    resource_type: str
+    resource_id: str | None = None
+    outcome: Literal["success", "denied", "failure"]
+    request_id: str | None = None
+    details: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
+
+
 class CommentCreate(ApiModel):
     author: str = Field(min_length=2, max_length=80)
     role: str = Field(min_length=2, max_length=120)

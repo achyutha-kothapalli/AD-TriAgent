@@ -12,6 +12,7 @@ dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.30,<1",
   "pydantic-settings>=2.6,<3",
+  "PyJWT[crypto]>=2.10,<3",
   "psycopg[binary]>=3.2,<4",
   "networkx>=3.3,<4",
   "relate-db>=1.1,<2",

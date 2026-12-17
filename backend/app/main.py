@@ -9,15 +9,17 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from app.api import cases, health, rules, scenarios
+from app.api import audit, auth, cases, health, rules, scenarios
 from app.collaboration.dispatcher import SlackNotifier
 from app.config import get_settings
 from app.graph.factory import create_knowledge_graph
 from app.scenarios.repository import ScenarioRepository
+from app.services.audit_factory import create_audit_repository
+from app.services.authorization import Authorizer
 from app.services.case_store_factory import create_case_store
 from app.services.evidence import EvidenceExtractor
 from app.services.mlflow_tracing import MLflowTracer
@@ -37,6 +39,8 @@ async def lifespan(app: FastAPI):
         await checkpointer.setup()
         app.state.scenarios = ScenarioRepository(settings.scenario_path)
         app.state.cases = create_case_store(settings)
+        app.state.audit = create_audit_repository(settings)
+        app.state.authorizer = Authorizer(settings)
         app.state.graph = create_knowledge_graph(settings)
         app.state.extractor = EvidenceExtractor()
         app.state.rules = RuleMiner(app.state.extractor)
@@ -61,6 +65,7 @@ async def lifespan(app: FastAPI):
         finally:
             app.state.retriever.close()
             app.state.cases.close()
+            app.state.audit.close()
 
 
 settings = get_settings()
@@ -73,5 +78,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for router in (health.router, scenarios.router, cases.router, rules.router):
+
+@app.middleware("http")
+async def request_correlation(request: Request, call_next):
+    """Expose a correlation ID without trusting a user-supplied value verbatim."""
+
+    from uuid import uuid4
+
+    request.state.request_id = f"req-{uuid4().hex}"
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request.state.request_id
+    return response
+
+for router in (health.router, auth.router, scenarios.router, cases.router, rules.router, audit.router):
     app.include_router(router)

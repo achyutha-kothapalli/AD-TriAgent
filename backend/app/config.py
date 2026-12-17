@@ -4,9 +4,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ASYMMETRIC_JWT_ALGORITHMS = {"RS256", "RS384", "RS512", "ES256", "ES384", "ES512"}
 
 
 class Settings(BaseSettings):
@@ -23,6 +25,13 @@ class Settings(BaseSettings):
     runtime_dir: str = "data/runtime"
     case_store_backend: Literal["json", "postgresql"] = "json"
     database_url: str | None = None
+    auth_mode: Literal["disabled", "oidc"] = "disabled"
+    auth_issuer: str | None = None
+    auth_audience: str | None = None
+    auth_jwks_url: str | None = None
+    auth_roles_claim: str = "roles"
+    auth_name_claim: str = "name"
+    auth_jwt_algorithms: str = "RS256,ES256"
     graph_backend: Literal["networkx", "relate"] = "networkx"
     relate_graph_path: str = "data/runtime/relate_graph"
     llm_api_key: str | None = None
@@ -43,6 +52,25 @@ class Settings(BaseSettings):
     mlflow_experiment: str = "AD-TriAgent"
     mlflow_langchain_autolog: bool = False
     slack_webhook_url: str | None = None
+
+    @model_validator(mode="after")
+    def require_oidc_configuration(self) -> Settings:
+        if self.auth_mode == "oidc" and not all(
+            [self.auth_issuer, self.auth_audience, self.auth_jwks_url]
+        ):
+            raise ValueError(
+                "AUTH_ISSUER, AUTH_AUDIENCE, and AUTH_JWKS_URL are required when AUTH_MODE=oidc"
+            )
+        algorithms = {
+            algorithm.strip() for algorithm in self.auth_jwt_algorithms.split(",") if algorithm.strip()
+        }
+        if self.auth_mode == "oidc" and (
+            not algorithms or not algorithms.issubset(ASYMMETRIC_JWT_ALGORITHMS)
+        ):
+            raise ValueError(
+                "AUTH_JWT_ALGORITHMS must contain only supported asymmetric RS* or ES* algorithms"
+            )
+        return self
 
     @property
     def scenario_path(self) -> Path:

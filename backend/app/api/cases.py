@@ -1,16 +1,24 @@
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.dependencies import service
-from app.models import CaseRecord, CaseReview, CommentCreate, CommentSubmission
+from app.api.dependencies import request_id, require_permission, service
+from app.models import CaseRecord, CaseReview, CommentCreate, CommentSubmission, Principal
 from app.services.cases import now
 
 router = APIRouter(prefix="/api/cases", tags=["cases"])
+CaseReadPrincipal = Annotated[Principal, Depends(require_permission("case:read"))]
+CommentPrincipal = Annotated[Principal, Depends(require_permission("case:comment"))]
+ReviewPrincipal = Annotated[Principal, Depends(require_permission("case:review"))]
 
 
 @router.get("/{case_id}", response_model=CaseRecord)
-async def get_case(case_id: str, request: Request) -> CaseRecord:
+async def get_case(
+    case_id: str,
+    request: Request,
+    _: CaseReadPrincipal,
+) -> CaseRecord:
     case = service(request, "cases").get(case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Triage this scenario before opening its case")
@@ -18,12 +26,29 @@ async def get_case(case_id: str, request: Request) -> CaseRecord:
 
 
 @router.post("/{case_id}/comments", response_model=CommentSubmission)
-async def add_comment(case_id: str, payload: CommentCreate, request: Request) -> CommentSubmission:
+async def add_comment(
+    case_id: str,
+    payload: CommentCreate,
+    request: Request,
+    principal: CommentPrincipal,
+) -> CommentSubmission:
     cases = service(request, "cases")
     case = cases.get(case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found")
+    authorizer = service(request, "authorizer")
+    if authorizer.enforced and payload.is_simulated_persona and not authorizer.allows(
+        principal, "persona:simulate"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only a system owner may submit a simulated persona comment in OIDC mode",
+        )
     comment = payload.model_dump()
+    if authorizer.enforced and not payload.is_simulated_persona:
+        comment["author"] = principal.display_name
+        comment["role"] = authorizer.primary_role_label(principal)
+    comment["authored_by"] = principal.subject
     comment.update({"id": f"comment-{uuid4().hex[:10]}", "at": now()})
     case["comments"].append(comment)
     comment_node = service(request, "graph").record_comment(case_id, comment)
@@ -34,18 +59,36 @@ async def add_comment(case_id: str, payload: CommentCreate, request: Request) ->
     cases.activity(case, "rule_candidate", f"Created candidate {rule['id']}", "Rule miner")
     cases.upsert(case_id, case)
     await service(request, "notifications").dispatch(case, case["activity"][-1])
+    service(request, "audit").record(
+        principal,
+        action="case.comment",
+        resource_type="case",
+        resource_id=case_id,
+        outcome="success",
+        request_id=request_id(request),
+        details={"comment_id": comment["id"], "simulated_persona": comment["is_simulated_persona"]},
+    )
     return CommentSubmission.model_validate({"case": case, "rule": rule})
 
 
 @router.post("/{case_id}/review", response_model=CaseRecord)
-async def record_case_review(case_id: str, payload: CaseReview, request: Request) -> CaseRecord:
+async def record_case_review(
+    case_id: str,
+    payload: CaseReview,
+    request: Request,
+    principal: ReviewPrincipal,
+) -> CaseRecord:
     cases = service(request, "cases")
     case = cases.get(case_id)
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found")
     if case.get("human_review", {}).get("status") != "pending":
         raise HTTPException(status_code=409, detail="This triage review has already been recorded")
-    if payload.action == "approve" and payload.reviewer_role != "System owner":
+    authorizer = service(request, "authorizer")
+    if payload.action == "approve" and (
+        not authorizer.allows(principal, "case:review:approve")
+        or (not authorizer.enforced and payload.reviewer_role != "System owner")
+    ):
         raise HTTPException(status_code=403, detail="Only the system owner can approve a triage review")
     status_by_action = {
         "approve": ("approved", "triage_reviewed"),
@@ -56,8 +99,14 @@ async def record_case_review(case_id: str, payload: CaseReview, request: Request
     case["human_review"].update(
         {
             "status": review_status,
-            "reviewed_by": payload.reviewer,
-            "reviewed_role": payload.reviewer_role,
+            "reviewed_by": (
+                principal.display_name if authorizer.enforced else payload.reviewer
+            ),
+            "reviewed_role": (
+                authorizer.primary_role_label(principal)
+                if authorizer.enforced
+                else payload.reviewer_role
+            ),
             "note": payload.note,
         }
     )
@@ -66,8 +115,17 @@ async def record_case_review(case_id: str, payload: CaseReview, request: Request
         case,
         "human_review",
         f"{payload.action.replace('_', ' ')}: {payload.note or 'no note'}",
-        payload.reviewer,
+        principal.display_name if authorizer.enforced else payload.reviewer,
     )
     cases.upsert(case_id, case)
     await service(request, "notifications").dispatch(case, case["activity"][-1])
+    service(request, "audit").record(
+        principal,
+        action=f"case.review.{payload.action}",
+        resource_type="case",
+        resource_id=case_id,
+        outcome="success",
+        request_id=request_id(request),
+        details={"review_status": review_status},
+    )
     return CaseRecord.model_validate(case)
