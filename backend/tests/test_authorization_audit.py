@@ -64,6 +64,8 @@ def test_oidc_authorizer_verifies_claims_and_maps_permissions() -> None:
     assert authorizer.allows(principal, "case:comment")
     assert not authorizer.allows(principal, "rule:approve")
     assert authorizer.primary_role_label(principal) == "Safety reviewer"
+    operator = authorizer.authenticate(token(["Triage Operator"]))
+    assert authorizer.allows(operator, "scenario:ingest")
 
 
 def test_oidc_authorizer_rejects_missing_or_wrong_audience_tokens() -> None:

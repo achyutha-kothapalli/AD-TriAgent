@@ -3,7 +3,11 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
+from app.api.ingestion import router as ingestion_router
+from app.models import Principal
 from app.scenarios.repository import ScenarioRepository
 from app.services.telemetry_ingestion import (
     TelemetryIngestionService,
@@ -64,3 +68,54 @@ def test_ingestion_rejects_unknown_profiles_without_resolving_a_file_path(tmp_pa
     with pytest.raises(UnknownTelemetryProfileError, match="Unknown customer telemetry profile"):
         service.ingest("../customer-profile", {})
     assert service.scenarios.get("../customer-scenario") is None
+
+
+class IngestionAuthorizer:
+    def authenticate(self, _: str | None) -> Principal:
+        return Principal(
+            subject="operator-1",
+            display_name="Triage Operator",
+            roles=["triage_operator"],
+            auth_mode="oidc",
+        )
+
+    def allows(self, _: Principal, permission: str) -> bool:
+        return permission == "scenario:ingest"
+
+
+class RecordingAudit:
+    def __init__(self) -> None:
+        self.events: list[dict] = []
+
+    def record(self, _: Principal, **event: object) -> None:
+        self.events.append(event)
+
+
+def test_ingestion_api_persists_eligible_packet_and_audits_safe_metadata(tmp_path: Path) -> None:
+    repository = ScenarioRepository(tmp_path / "generated", tmp_path / "ingested")
+    api = FastAPI()
+    api.state.ingestion = TelemetryIngestionService(ROOT / "customer_profiles", repository)
+    api.state.authorizer = IngestionAuthorizer()
+    api.state.audit = RecordingAudit()
+    api.include_router(ingestion_router)
+
+    with TestClient(api) as client:
+        response = client.post("/api/ingestion/urban-delivery-fleet/events", json=valid_event_window())
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "accepted"
+    assert api.state.audit.events == [
+        {
+            "action": "scenario.ingest",
+            "resource_type": "scenario",
+            "resource_id": "scenario-urban-0001",
+            "outcome": "success",
+            "request_id": None,
+            "details": {
+                "profile_id": "urban-delivery-fleet",
+                "stored": True,
+                "triage_eligible": True,
+                "quality_issue_count": 0,
+            },
+        }
+    ]

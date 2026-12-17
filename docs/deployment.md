@@ -13,8 +13,8 @@ docker compose up --build
 
 Open `http://localhost:5173`; the API health endpoint is at
 `http://localhost:8000/health`. Docker mounts generated scenarios read-only and
-keeps case state, the SQLite LangGraph checkpoint database, and telemetry in the
-named `triage-runtime` volume.
+keeps case state, the SQLite LangGraph checkpoint database, telemetry, and the
+quality-gated customer-scenario overlay in the named `triage-runtime` volume.
 
 ## Optional vector retrieval
 
@@ -55,8 +55,9 @@ Deploy the backend and frontend as separate services, set the frontend build-tim
 origin. Use a persistent volume for `data/runtime` and supply secrets only through
 the hosting provider's secret manager. Keep `LLM_ENABLED=false` for a no-key demo.
 
-The public demo must use only the supplied synthetic corpus. Do not upload real
-vehicle telemetry or credentials to a shared demonstration deployment.
+The public demo must use only the supplied synthetic corpus. Although the backend
+can accept profile-controlled telemetry into its runtime overlay, do not upload
+real vehicle telemetry or credentials to a shared demonstration deployment.
 
 ## Identity and audit for a hosted deployment
 
