@@ -46,7 +46,11 @@ async def lifespan(app: FastAPI):
         app.state.rules = RuleMiner(app.state.extractor)
         app.state.narrator = TriageNarrator(settings)
         app.state.retriever = create_investigation_retriever(settings)
-        app.state.observer = WorkflowObserver(settings.runtime_path / "workflow_events.jsonl")
+        app.state.observer = WorkflowObserver(
+            settings.runtime_path / "workflow_events.jsonl",
+            p95_latency_slo_ms=settings.observability_p95_latency_slo_ms,
+            error_rate_slo=settings.observability_error_rate_slo,
+        )
         app.state.mlflow_tracer = MLflowTracer(settings)
         app.state.triage_workflow = TriageWorkflow(
             app.state.scenarios,

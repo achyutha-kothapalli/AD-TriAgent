@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from app.api.dependencies import require_permission, service
-from app.models import HealthStatus, Principal
+from app.models import HealthStatus, ObservabilitySummary, Principal
 
 router = APIRouter(tags=["system"])
 AuditReadPrincipal = Annotated[Principal, Depends(require_permission("audit:read"))]
@@ -21,10 +21,10 @@ async def health(request: Request) -> HealthStatus:
     )
 
 
-@router.get("/api/observability/summary")
+@router.get("/api/observability/summary", response_model=ObservabilitySummary)
 async def observability_summary(
     request: Request, _: AuditReadPrincipal
-) -> dict:
+) -> ObservabilitySummary:
     return service(request, "observer").summary()
 
 
