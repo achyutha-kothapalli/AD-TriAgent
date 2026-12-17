@@ -91,7 +91,7 @@ The committed repository contains no generated scenarios by default. This keeps 
 The app runs in local-demo mode until credentials are provided.
 
 - `SLACK_WEBHOOK_URL` mirrors important case events to a configured triage channel.
-- `LLM_*` configures LangChain's server-side, OpenAI-compatible LLM provider. Leave `LLM_BASE_URL` blank for a direct OpenAI key.
+- `LLM_*` configures the server-side LangChain model provider: direct OpenAI, an OpenAI-compatible gateway, or Azure OpenAI. See [model-provider configuration](docs/model-providers.md).
 - `RAG_*` configures the local, licence-aware chunked-document retriever. It requires
   no key; its cited passages suggest investigation directions but cannot change a
   decision.

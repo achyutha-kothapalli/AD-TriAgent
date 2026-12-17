@@ -98,7 +98,12 @@ export type Triage = {
   evidence: Evidence[];
   contributing_factors: string[];
   narrative: string;
-  narrative_provenance?: { source: string; model?: string | null; fallback_reason?: string | null };
+  narrative_provenance?: {
+    source: string;
+    model?: string | null;
+    provider?: "openai" | "openai_compatible" | "azure_openai" | null;
+    fallback_reason?: string | null;
+  };
   active_rules: Rule[];
   investigation_guidance?: InvestigationGuidance;
   expert_briefs: ExpertInvestigationBrief[];
