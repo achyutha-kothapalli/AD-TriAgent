@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     mlflow_tracking_uri: str | None = None
     mlflow_experiment: str = "AD-TriAgent"
     mlflow_langchain_autolog: bool = False
+    observability_p95_latency_slo_ms: float = Field(default=2000.0, gt=0)
+    observability_error_rate_slo: float = Field(default=0.05, ge=0, le=1)
     slack_webhook_url: str | None = None
 
     @model_validator(mode="after")

@@ -267,3 +267,27 @@ class HealthStatus(ApiModel):
     case_store: str
     knowledge_graph: str
     investigation_guidance: str
+
+
+class WorkflowNodeSummary(ApiModel):
+    runs: int
+    errors: int
+    error_rate: float
+    average_duration_ms: float
+    p50_duration_ms: float
+    p95_duration_ms: float
+
+
+class ObservabilitySloAlert(ApiModel):
+    node: str
+    metric: Literal["p95_duration_ms", "error_rate"]
+    observed: float
+    threshold: float
+
+
+class ObservabilitySummary(ApiModel):
+    schema_version: Literal["2026-12-17"] = "2026-12-17"
+    events: int
+    invalid_events: int = 0
+    nodes: dict[str, WorkflowNodeSummary] = Field(default_factory=dict)
+    slo_alerts: list[ObservabilitySloAlert] = Field(default_factory=list)

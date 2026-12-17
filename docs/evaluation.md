@@ -77,9 +77,13 @@ approval, or case status.
 
 Every LangGraph node appends a compact event to
 `data/runtime/workflow_events.jsonl`: scenario ID, node name, success/error
-outcome, duration, and non-sensitive metadata such as LLM/fallback source. Query
-the local summary at `GET /api/observability/summary`; it requires `audit:read`
-when OIDC is enabled.
+outcome, duration, and an allow-listed subset of non-sensitive metadata such as
+LLM/fallback source. Query the local summary at `GET /api/observability/summary`;
+it requires `audit:read` when OIDC is enabled. The summary reports per-node run
+count, error rate, average/p50/p95 duration, malformed-event count, and SLO
+alerts. Configure its local alert thresholds with
+`OBSERVABILITY_P95_LATENCY_SLO_MS` and `OBSERVABILITY_ERROR_RATE_SLO`; alerts are
+visible to an owner and never block or automate triage.
 
 When `MLFLOW_ENABLED=true`, the workflow also has an optional MLflow trace view.
 By default it stores redacted case and node metadata in the SQLite database
