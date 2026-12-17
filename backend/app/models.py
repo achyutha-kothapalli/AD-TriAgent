@@ -284,6 +284,31 @@ class CaseRecord(ApiModel):
     human_review: HumanReview | None = None
 
 
+class CaseQuery(ApiModel):
+    """Bounded, keyset-paginated filters for the operational case queue."""
+
+    status: str | None = Field(default=None, min_length=1, max_length=80)
+    primary_family: FailureFamily | None = None
+    limit: int = Field(default=25, ge=1, le=100)
+    cursor: str | None = Field(default=None, min_length=1, max_length=512)
+
+
+class CaseSummary(ApiModel):
+    id: str
+    scenario_id: str
+    scenario_title: str
+    status: str
+    created_at: str
+    primary_family: FailureFamily | None = None
+    severity: str | None = None
+    human_review_status: str | None = None
+
+
+class CasePage(ApiModel):
+    items: list[CaseSummary] = Field(default_factory=list)
+    next_cursor: str | None = None
+
+
 class CommentSubmission(ApiModel):
     case: CaseRecord
     rule: RuleRecord

@@ -4,9 +4,10 @@ from typing import Any
 
 import pytest
 
+from app.models import CaseQuery, FailureFamily
 from app.persistence.case_schema import metadata
 from app.services.case_store_factory import create_case_store
-from app.services.cases import CaseStore
+from app.services.cases import CaseStore, decode_case_cursor
 from app.services.postgres_cases import PostgresCaseStore
 
 
@@ -22,6 +23,26 @@ def case_fixture() -> dict[str, Any]:
         "activity": [],
         "triage": {"primary_family": "safety_conflict"},
     }
+
+
+def case_with(
+    case_id: str,
+    *,
+    created_at: str,
+    status: str = "awaiting_expert_review",
+    primary_family: str = "safety_conflict",
+) -> dict[str, Any]:
+    case = case_fixture()
+    case.update(
+        {
+            "id": case_id,
+            "scenario_id": case_id.replace("case-", "scenario-"),
+            "created_at": created_at,
+            "status": status,
+        }
+    )
+    case["triage"] = {"primary_family": primary_family, "severity": "P1"}
+    return case
 
 
 def test_postgres_case_store_round_trips_case_documents_and_activity() -> None:
@@ -44,6 +65,50 @@ def test_postgres_case_store_round_trips_case_documents_and_activity() -> None:
     assert persisted["activity"][0]["actor"] == "Ava Safety"
     assert store.all() == [persisted]
     store.close()
+
+
+@pytest.mark.parametrize("store_kind", ["json", "postgresql"])
+def test_case_page_uses_stable_cursor_and_indexable_filters(tmp_path, store_kind: str) -> None:
+    if store_kind == "json":
+        store = CaseStore(tmp_path / "cases.json")
+    else:
+        store = PostgresCaseStore("sqlite+pysqlite:///:memory:")
+        metadata.create_all(store.engine)
+    cases = [
+        case_with("case-001", created_at="2026-12-17T00:00:00+00:00"),
+        case_with(
+            "case-002",
+            created_at="2026-12-17T00:00:01+00:00",
+            primary_family="prediction_interaction",
+        ),
+        case_with("case-003", created_at="2026-12-17T00:00:02+00:00"),
+    ]
+    for case in cases:
+        store.upsert(case["id"], case)
+
+    first_page = store.list_page(CaseQuery(limit=1, primary_family=FailureFamily.SAFETY_CONFLICT))
+    assert [item.id for item in first_page.items] == ["case-003"]
+    assert first_page.next_cursor is not None
+    assert decode_case_cursor(first_page.next_cursor) == ("2026-12-17T00:00:02+00:00", "case-003")
+
+    second_page = store.list_page(
+        CaseQuery(
+            limit=1,
+            primary_family=FailureFamily.SAFETY_CONFLICT,
+            cursor=first_page.next_cursor,
+        )
+    )
+    assert [item.id for item in second_page.items] == ["case-001"]
+    assert second_page.next_cursor is None
+    assert store.list_page(CaseQuery(status="triage_reviewed")).items == []
+    store.close()
+
+
+def test_case_page_rejects_malformed_cursor(tmp_path) -> None:
+    store = CaseStore(tmp_path / "cases.json")
+
+    with pytest.raises(ValueError, match="Invalid case cursor"):
+        store.list_page(CaseQuery(cursor="not-a-cursor"))
 
 
 def test_postgres_case_store_rejects_mismatched_document_identifier() -> None:
