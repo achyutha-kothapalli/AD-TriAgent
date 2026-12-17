@@ -6,6 +6,13 @@ export type ScenarioSummary = {
   metadata: Record<string, unknown>;
 };
 
+export type Principal = {
+  subject: string;
+  display_name: string;
+  roles: string[];
+  auth_mode: "disabled" | "oidc";
+};
+
 export type Vehicle = {
   id: string;
   kind: string;
