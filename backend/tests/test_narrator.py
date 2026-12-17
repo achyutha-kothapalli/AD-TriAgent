@@ -53,6 +53,7 @@ def test_narrator_retries_a_transient_timeout_then_returns_llm_prose(monkeypatch
 
     assert model.calls == 2
     assert draft.source == "llm"
+    assert draft.provider == "openai"
     assert draft.text == "Evidence supports a human-reviewed safety investigation."
 
 

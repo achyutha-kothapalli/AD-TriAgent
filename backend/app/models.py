@@ -199,6 +199,7 @@ class InvestigationGuidance(ApiModel):
 class NarrativeProvenance(ApiModel):
     source: str
     model: str | None = None
+    provider: Literal["openai", "openai_compatible", "azure_openai"] | None = None
     fallback_reason: str | None = None
 
 

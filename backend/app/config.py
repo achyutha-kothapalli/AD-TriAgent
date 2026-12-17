@@ -36,9 +36,13 @@ class Settings(BaseSettings):
     auth_jwt_algorithms: str = "RS256,ES256"
     graph_backend: Literal["networkx", "relate"] = "networkx"
     relate_graph_path: str = "data/runtime/relate_graph"
+    llm_provider: Literal["openai", "openai_compatible", "azure_openai"] | None = None
     llm_api_key: str | None = None
     llm_model: str = ""
     llm_base_url: str | None = None
+    azure_openai_endpoint: str | None = None
+    azure_openai_deployment: str | None = None
+    azure_openai_api_version: str | None = None
     llm_enabled: bool = True
     llm_timeout_seconds: float = Field(default=12.0, gt=0, le=120)
     llm_max_attempts: int = Field(default=2, ge=1, le=5)
@@ -65,6 +69,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_oidc_configuration(self) -> Settings:
+        # Preserve existing OpenAI-compatible deployments that predate
+        # LLM_PROVIDER and configured only LLM_BASE_URL.
+        if self.llm_provider is None:
+            self.llm_provider = "openai_compatible" if self.llm_base_url else "openai"
         if self.auth_mode == "oidc" and not all(
             [self.auth_issuer, self.auth_audience, self.auth_jwks_url]
         ):
@@ -80,6 +88,23 @@ class Settings(BaseSettings):
             raise ValueError(
                 "AUTH_JWT_ALGORITHMS must contain only supported asymmetric RS* or ES* algorithms"
             )
+        if self.llm_api_key and self.llm_provider == "openai_compatible" and not self.llm_base_url:
+            raise ValueError("LLM_BASE_URL is required when LLM_PROVIDER=openai_compatible")
+        if self.llm_api_key and self.llm_provider == "openai" and self.llm_base_url:
+            raise ValueError("LLM_BASE_URL must be empty when LLM_PROVIDER=openai")
+        if self.llm_api_key and self.llm_provider == "azure_openai":
+            required_azure_settings = {
+                "AZURE_OPENAI_ENDPOINT": self.azure_openai_endpoint,
+                "AZURE_OPENAI_DEPLOYMENT": self.azure_openai_deployment,
+                "AZURE_OPENAI_API_VERSION": self.azure_openai_api_version,
+            }
+            missing = [name for name, value in required_azure_settings.items() if not value]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(missing)} are required when LLM_PROVIDER=azure_openai and LLM_API_KEY is set"
+                )
+            if self.llm_base_url:
+                raise ValueError("LLM_BASE_URL must be empty when LLM_PROVIDER=azure_openai")
         return self
 
     @property

@@ -145,6 +145,7 @@ class TriageWorkflow:
             triage["narrative_provenance"] = {
                 "source": draft.source,
                 "model": draft.model,
+                "provider": draft.provider,
                 "fallback_reason": draft.fallback_reason,
             }
             details["narrative_source"] = draft.source

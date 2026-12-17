@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
+from typing import Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError, RateLimitError
@@ -19,6 +20,7 @@ class NarrativeDraft:
     text: str
     source: str
     model: str | None = None
+    provider: Literal["openai", "openai_compatible", "azure_openai"] | None = None
     fallback_reason: str | None = None
 
 
@@ -91,6 +93,7 @@ class TriageNarrator:
                     str(response.content),
                     source="llm_with_retrieval" if guidance_available else "llm",
                     model=self.settings.llm_model,
+                    provider=self.settings.llm_provider,
                 )
             return NarrativeDraft(
                 fallback, source="deterministic_fallback", fallback_reason="empty_model_response"
