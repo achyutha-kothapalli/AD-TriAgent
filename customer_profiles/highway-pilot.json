@@ -1,4 +1,5 @@
 {
+  "schema_version": "2026-12-17",
   "id": "highway-pilot",
   "source_system": "HighwayPilot review feed",
   "sampling_hz": 10,

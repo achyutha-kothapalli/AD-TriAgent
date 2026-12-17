@@ -43,6 +43,14 @@ async def triage_scenario(
     scenario = service(request, "scenarios").get(scenario_id)
     if scenario is None:
         raise HTTPException(status_code=404, detail="Scenario not found")
+    quality = scenario.metadata.get("data_quality")
+    if scenario.source == "customer_telemetry_adapter" and isinstance(quality, dict) and not quality.get(
+        "triage_eligible", False
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Customer scenario failed telemetry data-quality checks and cannot be triaged",
+        )
     case = await service(request, "triage_workflow").run(scenario_id)
     await service(request, "notifications").dispatch(case, case["activity"][-1])
     service(request, "audit").record(

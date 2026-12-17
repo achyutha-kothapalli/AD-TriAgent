@@ -64,6 +64,8 @@ def test_oidc_authorizer_verifies_claims_and_maps_permissions() -> None:
     assert authorizer.allows(principal, "case:comment")
     assert not authorizer.allows(principal, "rule:approve")
     assert authorizer.primary_role_label(principal) == "Safety reviewer"
+    operator = authorizer.authenticate(token(["Triage Operator"]))
+    assert authorizer.allows(operator, "scenario:ingest")
 
 
 def test_oidc_authorizer_rejects_missing_or_wrong_audience_tokens() -> None:
@@ -200,3 +202,17 @@ def test_api_denies_viewer_triage_before_scenario_lookup() -> None:
         assert response.headers["X-Request-ID"].startswith("req-")
         assert client.app.state.audit.events[0].outcome == "denied"
         assert client.app.state.audit.events[0].details["permission"] == "case:triage"
+
+
+def test_api_denies_viewer_ingestion_before_packet_processing() -> None:
+    from app.main import app
+
+    with TestClient(app) as client:
+        client.app.state.authorizer = ViewerAuthorizer()
+        client.app.state.audit = RecordingAudit()
+
+        response = client.post("/api/ingestion/urban-delivery-fleet/events", json={})
+
+        assert response.status_code == 403
+        assert client.app.state.audit.events[0].outcome == "denied"
+        assert client.app.state.audit.events[0].details["permission"] == "scenario:ingest"

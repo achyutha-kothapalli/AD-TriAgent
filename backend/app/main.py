@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from app.api import audit, auth, cases, health, rules, scenarios
+from app.api import audit, auth, cases, health, ingestion, rules, scenarios
 from app.collaboration.dispatcher import SlackNotifier
 from app.config import get_settings
 from app.graph.factory import create_knowledge_graph
@@ -27,6 +27,7 @@ from app.services.narrator import TriageNarrator
 from app.services.observability import WorkflowObserver
 from app.services.retrieval import create_investigation_retriever
 from app.services.rules import RuleMiner
+from app.services.telemetry_ingestion import TelemetryIngestionService
 from app.workflows.triage import TriageWorkflow
 
 
@@ -37,7 +38,14 @@ async def lifespan(app: FastAPI):
     checkpoint_path = settings.runtime_path / "langgraph_checkpoints.sqlite"
     async with AsyncSqliteSaver.from_conn_string(str(checkpoint_path)) as checkpointer:
         await checkpointer.setup()
-        app.state.scenarios = ScenarioRepository(settings.scenario_path)
+        app.state.scenarios = ScenarioRepository(
+            settings.scenario_path,
+            writable_directory=settings.ingested_scenario_path,
+        )
+        app.state.ingestion = TelemetryIngestionService(
+            settings.customer_profile_path,
+            app.state.scenarios,
+        )
         app.state.cases = create_case_store(settings)
         app.state.audit = create_audit_repository(settings)
         app.state.authorizer = Authorizer(settings)
@@ -94,5 +102,13 @@ async def request_correlation(request: Request, call_next):
     response.headers["X-Request-ID"] = request.state.request_id
     return response
 
-for router in (health.router, auth.router, scenarios.router, cases.router, rules.router, audit.router):
+for router in (
+    health.router,
+    auth.router,
+    scenarios.router,
+    ingestion.router,
+    cases.router,
+    rules.router,
+    audit.router,
+):
     app.include_router(router)

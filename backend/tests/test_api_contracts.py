@@ -8,6 +8,7 @@ def test_openapi_exposes_the_stable_router_paths() -> None:
 
     assert "/api/scenarios" in paths
     assert "/api/scenarios/{scenario_id}/triage" in paths
+    assert "/api/ingestion/{profile_id}/events" in paths
     assert "/api/cases/{case_id}/comments" in paths
     assert "/api/rules/{rule_id}/approve" in paths
 

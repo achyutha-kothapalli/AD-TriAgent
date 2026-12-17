@@ -17,13 +17,14 @@ handoff seam: a route change should not require editing workflow construction.
 
 1. `app.scenarios.generate` drives a procedural `MetaDriveEnv` for each deterministic seed.
 2. The generator writes a 150-frame, 10 Hz replay document with a disengagement anchor at frame 100.
-3. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, assigns the relevant expert route, then sets a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
-4. The default local TF-IDF retriever, or an optional Qdrant dense-vector retriever with approved-document, corpus-version, and failure-family metadata filters, provides cited document passages from an allow-listed corpus of project-authored review guides. A LangChain OpenAI-compatible model may draft an explanation inside the workflow, but it may not overwrite numerical evidence, change the route, establish a root cause, or activate a rule.
-5. In OIDC mode, FastAPI validates the bearer token and applies role permissions
+3. An optional authenticated customer-ingestion route applies a server-owned profile, validates the full event window and deterministic metrics, writes only quality-eligible scenarios to a runtime overlay, and records a redacted audit event.
+4. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, assigns the relevant expert route, then sets a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
+5. The default local TF-IDF retriever, or an optional Qdrant dense-vector retriever with approved-document, corpus-version, and failure-family metadata filters, provides cited document passages from an allow-listed corpus of project-authored review guides. A LangChain OpenAI-compatible model may draft an explanation inside the workflow, but it may not overwrite numerical evidence, change the route, establish a root cause, or activate a rule.
+6. In OIDC mode, FastAPI validates the bearer token and applies role permissions
    before a collaborator can make a state-changing request.
-6. Comments create provenance-linked candidate rules in the selected provenance graph backend.
-7. A candidate is tested on the corpus, then only a system owner may activate a passing rule.
-8. The application appends a redacted identity-bound audit event for authorization
+7. Comments create provenance-linked candidate rules in the selected provenance graph backend.
+8. A candidate is tested on the corpus, then only a system owner may activate a passing rule.
+9. The application appends a redacted identity-bound audit event for authorization
    denials and successful human actions.
 
 ## Agent workflow

@@ -53,7 +53,7 @@ only these application roles:
 | Role | Permissions |
 | --- | --- |
 | `viewer` | Read cases, scenario replay, rules, and approved guidance |
-| `triage_operator` | Viewer permissions; run triage; comment; test candidate rules |
+| `triage_operator` | Viewer permissions; submit telemetry through an approved profile; run triage; comment; test candidate rules |
 | `safety_reviewer`, `perception_reviewer`, `prediction_reviewer`, `planning_reviewer`, `odd_reviewer` | Viewer permissions; comment; record non-approval review outcomes; test rules |
 | `system_owner` | All above; approve a triage review, activate a passing rule, view audit events, and submit an explicitly simulated persona |
 
@@ -65,8 +65,8 @@ permission is considered.
 
 ## Audit events
 
-The system records authentication/authorization denials and successful triage,
-comment, review, rule-test, and rule-approval actions. Each event includes a UUID,
+The system records authentication/authorization denials and successful or
+data-quality-rejected ingestion, triage, comment, review, rule-test, and rule-approval actions. Each event includes a UUID,
 UTC timestamp, actor subject/name/roles, action, outcome, resource ID, correlation
 ID, and a small allow-listed detail map. It intentionally excludes bearer tokens,
 raw comment text, vehicle telemetry, and LLM content.
