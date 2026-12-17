@@ -6,7 +6,8 @@
 demo store to PostgreSQL. It does not change deterministic evidence routing,
 LangGraph node order, human review, rule testing, or rule-activation authority.
 The JSON document is stored in a `triage_cases.payload` JSONB column, with indexed
-case ID, scenario ID, status, and lifecycle timestamps for operational queries.
+case ID, scenario ID, status, primary failure family, and lifecycle timestamps for
+operational queries.
 
 The default remains `CASE_STORE_BACKEND=json`, so a no-key synthetic demo needs no
 database. The application selects one store at startup and never dual-writes. A
@@ -63,9 +64,26 @@ scheme. This prevents an accidental fallback to an unpinned or unavailable drive
    drills. Roll back application code before a destructive schema downgrade.
 
 The first migration adds `triage_cases`; migration `20261217_01` adds the
-identity-bound `triage_audit_events` table. Downgrading either removes retained
-operational evidence. Do not run a downgrade on a database containing cases or
-audit events to retain.
+identity-bound `triage_audit_events` table; migration `20261217_02` adds the
+indexed primary-family envelope and keyset case-queue indexes. Downgrading any
+retained operational table or index should be an operator-reviewed action.
+
+## Operational case query
+
+`GET /api/cases` requires `case:read` in OIDC mode and returns only a compact
+`CaseSummary` page. It accepts bounded query parameters:
+
+```text
+GET /api/cases?status=awaiting_expert_review&primary_family=safety_conflict&limit=25
+GET /api/cases?cursor=<next_cursor>&limit=25
+```
+
+The opaque cursor contains only the stable `(created_at, case_id)` ordering key;
+it never embeds a case payload. Results are ordered newest-first and use keyset
+pagination rather than SQL offsets. JSON and PostgreSQL case stores implement the
+same filters and cursor contract. PostgreSQL uses envelope indexes for status and
+primary-family queue queries; the full, version-tolerant review record remains in
+the JSONB payload and is fetched through `GET /api/cases/{case_id}`.
 
 ## Current scaling boundary
 

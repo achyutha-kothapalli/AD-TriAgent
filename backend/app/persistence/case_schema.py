@@ -1,6 +1,6 @@
 """Relational case envelope with the public review document kept as JSON."""
 
-from sqlalchemy import JSON, Column, DateTime, MetaData, String, Table
+from sqlalchemy import JSON, Column, DateTime, Index, MetaData, String, Table
 from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
@@ -17,7 +17,16 @@ triage_cases = Table(
     Column("scenario_id", String(128), nullable=False, index=True),
     Column("scenario_title", String(512), nullable=False),
     Column("status", String(80), nullable=False, index=True),
+    Column("primary_family", String(80), nullable=True),
     Column("payload", case_payload, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False, index=True),
+)
+
+Index("ix_triage_cases_status_created_id", triage_cases.c.status, triage_cases.c.created_at, triage_cases.c.id)
+Index(
+    "ix_triage_cases_primary_family_created_id",
+    triage_cases.c.primary_family,
+    triage_cases.c.created_at,
+    triage_cases.c.id,
 )

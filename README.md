@@ -13,7 +13,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - A LangGraph triage workflow: deterministic evidence, active-rule retrieval, retrieval-grounded investigation guidance, a bounded supervisor/specialist subgraph that prepares shared expert briefs, a constrained structured-output LLM explanation, and a persisted human-review gate.
 - Two retrieval backends: a transparent local TF-IDF baseline and optional Qdrant dense-vector retrieval with source-family metadata filters.
 - Reproducible routing, narrative, and RAG retrieval evaluation with per-node workflow telemetry, with no automatic rule activation.
-- FastAPI endpoints for triage cases, comments, rule candidates, testing, and owner approval.
+- FastAPI endpoints for triage cases, cursor-paginated operational case queries, comments, rule candidates, testing, and owner approval.
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
 - Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.
 - Selectable case persistence: JSON for the no-infrastructure demo or a PostgreSQL JSONB document envelope with Alembic migrations.

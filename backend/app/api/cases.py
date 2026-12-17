@@ -1,16 +1,46 @@
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.api.dependencies import request_id, require_permission, service
-from app.models import CaseRecord, CaseReview, CommentCreate, CommentSubmission, Principal
+from app.models import (
+    CasePage,
+    CaseQuery,
+    CaseRecord,
+    CaseReview,
+    CommentCreate,
+    CommentSubmission,
+    FailureFamily,
+    Principal,
+)
 from app.services.cases import now
 
 router = APIRouter(prefix="/api/cases", tags=["cases"])
 CaseReadPrincipal = Annotated[Principal, Depends(require_permission("case:read"))]
 CommentPrincipal = Annotated[Principal, Depends(require_permission("case:comment"))]
 ReviewPrincipal = Annotated[Principal, Depends(require_permission("case:review"))]
+
+
+@router.get("", response_model=CasePage)
+async def list_cases(
+    request: Request,
+    _: CaseReadPrincipal,
+    status_filter: Annotated[str | None, Query(alias="status", min_length=1, max_length=80)] = None,
+    primary_family: FailureFamily | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    cursor: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
+) -> CasePage:
+    try:
+        query = CaseQuery(
+            status=status_filter,
+            primary_family=primary_family,
+            limit=limit,
+            cursor=cursor,
+        )
+        return service(request, "cases").list_page(query)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.get("/{case_id}", response_model=CaseRecord)
