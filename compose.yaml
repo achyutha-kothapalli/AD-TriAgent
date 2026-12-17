@@ -18,28 +18,44 @@ services:
       AUTH_ROLES_CLAIM: ${AUTH_ROLES_CLAIM:-roles}
       AUTH_NAME_CLAIM: ${AUTH_NAME_CLAIM:-name}
       AUTH_JWT_ALGORITHMS: ${AUTH_JWT_ALGORITHMS:-RS256,ES256}
+      GRAPH_BACKEND: ${GRAPH_BACKEND:-networkx}
+      RELATE_GRAPH_PATH: ${RELATE_GRAPH_PATH:-data/runtime/relate_graph}
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai}
       LLM_ENABLED: ${LLM_ENABLED:-false}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-12}
       LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-2}
       OUTBOUND_RETRY_BASE_DELAY_MS: ${OUTBOUND_RETRY_BASE_DELAY_MS:-200}
       RAG_ENABLED: ${RAG_ENABLED:-true}
       RAG_TOP_K: ${RAG_TOP_K:-3}
       RAG_BACKEND: ${RAG_BACKEND:-tfidf}
+      RAG_CORPUS_PATH: ${RAG_CORPUS_PATH:-backend/app/knowledge/documents/manifest.json}
       RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       QDRANT_COLLECTION: ${QDRANT_COLLECTION:-triage_guidance}
+      QDRANT_LOCAL_PATH: ${QDRANT_LOCAL_PATH:-data/runtime/qdrant}
       QDRANT_TIMEOUT_SECONDS: ${QDRANT_TIMEOUT_SECONDS:-5}
       MLFLOW_ENABLED: ${MLFLOW_ENABLED:-false}
       MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-}
       MLFLOW_EXPERIMENT: ${MLFLOW_EXPERIMENT:-AD-TriAgent}
       MLFLOW_LANGCHAIN_AUTOLOG: ${MLFLOW_LANGCHAIN_AUTOLOG:-false}
+      OBSERVABILITY_P95_LATENCY_SLO_MS: ${OBSERVABILITY_P95_LATENCY_SLO_MS:-2000}
+      OBSERVABILITY_ERROR_RATE_SLO: ${OBSERVABILITY_ERROR_RATE_SLO:-0.05}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       SLACK_TIMEOUT_SECONDS: ${SLACK_TIMEOUT_SECONDS:-8}
       SLACK_MAX_ATTEMPTS: ${SLACK_MAX_ATTEMPTS:-2}
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
     volumes:
       - ./data/generated:/app/data/generated:ro
       - triage-runtime:/app/data/runtime
