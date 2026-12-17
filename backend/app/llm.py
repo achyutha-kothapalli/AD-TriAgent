@@ -23,4 +23,11 @@ def create_chat_model(settings: Settings) -> ChatOpenAI | None:
     options = llm_client_options(settings)
     if not options or not settings.llm_model:
         return None
-    return ChatOpenAI(model=settings.llm_model, temperature=0.2, max_tokens=180, **options)
+    return ChatOpenAI(
+        model=settings.llm_model,
+        temperature=0.2,
+        max_tokens=180,
+        timeout=settings.llm_timeout_seconds,
+        max_retries=0,
+        **options,
+    )

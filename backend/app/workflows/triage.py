@@ -13,7 +13,7 @@ from app.services.evidence import EvidenceExtractor
 from app.services.mlflow_tracing import MLflowTracer
 from app.services.narrator import TriageNarrator
 from app.services.observability import WorkflowObserver
-from app.services.retrieval import GuidanceRetriever
+from app.services.retrieval import GuidanceRetriever, unavailable_guidance
 
 REVIEW_ROUTES = {
     "safety_conflict": ["Safety reviewer", "System owner"],
@@ -101,10 +101,15 @@ class TriageWorkflow:
     def _retrieve_investigation_guidance(self, state: TriageState) -> TriageState:
         with self._measure("retrieve_investigation_guidance", state) as details:
             triage = dict(state["triage"])
-            guidance = self.retriever.retrieve(triage)
+            try:
+                guidance = self.retriever.retrieve(triage)
+            except (OSError, RuntimeError, TimeoutError) as error:
+                guidance = unavailable_guidance(error)
             triage["investigation_guidance"] = guidance
             details["guidance_status"] = guidance["status"]
             details["retrieved_sources"] = len(guidance["sources"])
+            if guidance.get("degraded"):
+                details["guidance_degradation_reason"] = guidance.get("degradation_reason")
             return {"triage": triage}
 
     def _assign_review_route(self, state: TriageState) -> TriageState:

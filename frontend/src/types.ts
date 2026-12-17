@@ -59,9 +59,11 @@ export type InvestigationSource = {
 };
 
 export type InvestigationGuidance = {
-  status: "available" | "disabled" | "no_match";
+  status: "available" | "disabled" | "no_match" | "unavailable";
   retrieval_method: string;
   decision_boundary: string;
+  degraded?: boolean;
+  degradation_reason?: string | null;
   directions: Array<{ text: string; source_id: string; passage_id?: string }>;
   sources: InvestigationSource[];
   retrieved_passages?: Array<{

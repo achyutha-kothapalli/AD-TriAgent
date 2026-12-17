@@ -64,7 +64,7 @@ and provider schemas only; it cannot plan against an account or create resources
    `environment = "prod"` unless `auth_mode = "oidc"` and the issuer, audience,
    and JWKS endpoint are supplied. Build the React image separately with its
    public PKCE settings; never put a client secret in Terraform or the image.
-6. Verify `/health`, sign in with a least-privilege viewer and owner account, run
+6. Verify `/ready`, sign in with a least-privilege viewer and owner account, run
    a triage case, inspect `/api/audit`, and check provider logs. Keep
    `LLM_ENABLED=false` until an approved server-side secret is configured.
 
@@ -76,7 +76,7 @@ artifact-promotion concern, not an infrastructure-plan side effect.
 ### AWS
 
 The AWS root puts frontend and backend behind one ALB. The listener sends
-`/api/*`, `/health`, `/docs*`, and `/openapi.json` to FastAPI; all other traffic
+`/api/*`, `/health`, `/ready`, `/docs*`, and `/openapi.json` to FastAPI; all other traffic
 goes to the React Nginx container. Build the frontend with an empty
 `VITE_API_URL` so its relative API calls share that origin.
 

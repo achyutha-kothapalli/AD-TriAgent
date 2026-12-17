@@ -9,6 +9,14 @@ from app.main import app
 GENERATED = get_settings().scenario_path / "scenario-001.json"
 
 
+class UnavailableRetriever:
+    def retrieve(self, _: dict) -> dict:
+        raise OSError("simulated approved-corpus outage")
+
+    def close(self) -> None:
+        return None
+
+
 @pytest.mark.skipif(not Path(GENERATED).exists(), reason="Run the MetaDrive corpus generator first")
 def test_case_rule_workflow() -> None:
     with TestClient(app) as client:
@@ -59,3 +67,18 @@ def test_case_rule_workflow() -> None:
         )
         assert approved.status_code == 200
         assert approved.json()["status"] == "active"
+
+
+@pytest.mark.skipif(not Path(GENERATED).exists(), reason="Run the MetaDrive corpus generator first")
+def test_workflow_preserves_human_review_when_all_guidance_retrieval_is_unavailable() -> None:
+    with TestClient(app) as client:
+        client.app.state.narrator.settings.llm_enabled = False
+        client.app.state.triage_workflow.retriever = UnavailableRetriever()
+
+        response = client.post("/api/scenarios/scenario-001/triage")
+
+    assert response.status_code == 200
+    guidance = response.json()["triage"]["investigation_guidance"]
+    assert guidance["status"] == "unavailable"
+    assert guidance["sources"] == []
+    assert guidance["degradation_reason"] == "OSError"

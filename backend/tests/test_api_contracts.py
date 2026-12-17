@@ -6,6 +6,7 @@ from app.models import CaseRecord, ScenarioRecord
 def test_openapi_exposes_the_stable_router_paths() -> None:
     paths = app.openapi()["paths"]
 
+    assert "/ready" in paths
     assert "/api/scenarios" in paths
     assert "/api/scenarios/{scenario_id}/triage" in paths
     assert "/api/ingestion/{profile_id}/events" in paths

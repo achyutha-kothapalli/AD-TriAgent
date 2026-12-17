@@ -12,7 +12,11 @@ def test_observer_summarizes_latency_error_rate_and_slo_alerts(tmp_path) -> None
         node="draft_explanation",
         outcome="ok",
         duration_ms=30,
-        details={"narrative_source": "fallback", "raw_telemetry": {"speed": 12}},
+        details={
+            "narrative_source": "fallback",
+            "guidance_degradation_reason": "OSError",
+            "raw_telemetry": {"speed": 12},
+        },
     )
     observer.record(
         scenario_id="scenario-2",
@@ -35,7 +39,10 @@ def test_observer_summarizes_latency_error_rate_and_slo_alerts(tmp_path) -> None
     event = json.loads(path.read_text(encoding="utf-8").splitlines()[0])
     node = summary.nodes["draft_explanation"]
 
-    assert event["details"] == {"narrative_source": "fallback"}
+    assert event["details"] == {
+        "narrative_source": "fallback",
+        "guidance_degradation_reason": "OSError",
+    }
     assert summary.events == 3
     assert summary.invalid_events == 1
     assert node.runs == 3
