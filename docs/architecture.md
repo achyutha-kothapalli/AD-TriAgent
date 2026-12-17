@@ -18,7 +18,7 @@ handoff seam: a route change should not require editing workflow construction.
 1. `app.scenarios.generate` drives a procedural `MetaDriveEnv` for each deterministic seed.
 2. The generator writes a 150-frame, 10 Hz replay document with a disengagement anchor at frame 100.
 3. An optional authenticated customer-ingestion route applies a server-owned profile, validates the full event window and deterministic metrics, writes only quality-eligible scenarios to a runtime overlay, and records a redacted audit event.
-4. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, assigns the relevant expert route, then sets a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
+4. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, then invokes a bounded supervisor/specialist investigation subgraph before assigning the relevant human-expert route and setting a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
 5. The default local TF-IDF retriever, or an optional Qdrant dense-vector retriever with approved-document, corpus-version, and failure-family metadata filters, provides cited document passages from an allow-listed corpus of project-authored review guides. A Qdrant outage degrades to the approved local corpus or an explicit no-guidance state; it never blocks deterministic routing. A LangChain OpenAI-compatible model may draft an explanation inside the workflow, but it may not overwrite numerical evidence, change the route, establish a root cause, or activate a rule.
 6. In OIDC mode, FastAPI validates the bearer token and applies role permissions
    before a collaborator can make a state-changing request.
@@ -32,9 +32,18 @@ handoff seam: a route change should not require editing workflow construction.
 The production triage endpoint executes this checkpointed LangGraph path:
 
 ```text
-extract evidence -> retrieve active rules -> retrieve investigation guidance -> assign expert route -> draft explanation
-       -> awaiting human review -> persist case -> record graph provenance
+extract evidence -> retrieve active rules -> retrieve investigation guidance -> coordinate expert investigation -> assign expert route
+       -> draft explanation -> awaiting human review -> persist case -> record graph provenance
 ```
+
+`ExpertInvestigationGraph` is a nested LangGraph supervisor/sub-agent pattern. Its
+supervisor selects the primary failure-family specialist and any deterministic
+contributing-family specialists. The five named specialist nodes prepare only an
+evidence focus, investigation questions, and approved retrieval-source IDs from
+the shared triage context. They cannot modify the primary family, review route,
+numerical evidence, root-cause finding, or rule lifecycle. The React case room
+labels these outputs as advisory task preparation, while the route remains human
+review plus system-owner governance. See [expert investigation subgraph](expert-investigation.md).
 
 The graph state is server-authoritative and keyed by scenario ID. The POC uses a
 durable SQLite LangGraph checkpointer, which survives a local backend restart. An
