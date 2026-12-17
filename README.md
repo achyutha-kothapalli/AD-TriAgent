@@ -17,6 +17,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
 - Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.
 - Selectable case persistence: JSON for the no-infrastructure demo or a PostgreSQL JSONB document envelope with Alembic migrations.
+- Profile-controlled customer telemetry intake with explicit event-window/data-quality gates and a runtime ingestion overlay.
 - Optional Slack notifications for durable case updates.
 
 ## Architecture

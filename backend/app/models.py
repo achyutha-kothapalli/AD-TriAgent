@@ -3,7 +3,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 
 class ApiModel(BaseModel):
@@ -291,3 +291,40 @@ class ObservabilitySummary(ApiModel):
     invalid_events: int = 0
     nodes: dict[str, WorkflowNodeSummary] = Field(default_factory=dict)
     slo_alerts: list[ObservabilitySloAlert] = Field(default_factory=list)
+
+
+class TelemetryQualityIssue(ApiModel):
+    code: Literal[
+        "incomplete_event_window",
+        "missing_metric_samples",
+        "invalid_metric_samples",
+        "nonmonotonic_timestamps",
+    ]
+    message: str
+
+
+class TelemetryQualityReport(ApiModel):
+    profile_id: str
+    frame_count: int
+    event_frame: int
+    pre_event_window_s: float
+    post_event_window_s: float
+    required_pre_event_s: float
+    required_post_event_s: float
+    missing_metric_samples: dict[str, int] = Field(default_factory=dict)
+    invalid_metric_samples: dict[str, int] = Field(default_factory=dict)
+    timestamps_monotonic: bool
+    triage_eligible: bool
+    issues: list[TelemetryQualityIssue] = Field(default_factory=list)
+
+
+class CustomerTelemetryPacket(RootModel[dict[str, Any]]):
+    """Pydantic boundary for a profile-specific customer JSON event packet."""
+
+
+class TelemetryIngestionResult(ApiModel):
+    profile_id: str
+    scenario_id: str
+    status: Literal["accepted", "rejected_data_quality"]
+    stored: bool
+    quality: TelemetryQualityReport

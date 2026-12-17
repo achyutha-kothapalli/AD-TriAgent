@@ -7,6 +7,8 @@ services:
       CORS_ORIGINS: http://localhost:5173
       DATA_DIR: data/generated
       RUNTIME_DIR: data/runtime
+      CUSTOMER_PROFILE_DIR: ${CUSTOMER_PROFILE_DIR:-customer_profiles}
+      INGESTED_SCENARIO_DIR: ${INGESTED_SCENARIO_DIR:-data/runtime/ingested_scenarios}
       CASE_STORE_BACKEND: ${CASE_STORE_BACKEND:-json}
       DATABASE_URL: ${DATABASE_URL:-}
       AUTH_MODE: ${AUTH_MODE:-disabled}

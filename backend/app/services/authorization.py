@@ -26,7 +26,13 @@ ROLE_LABELS = {
 
 ROLE_PERMISSIONS = {
     "viewer": {"case:read"},
-    "triage_operator": {"case:read", "case:triage", "case:comment", "rule:test"},
+    "triage_operator": {
+        "case:read",
+        "case:triage",
+        "case:comment",
+        "rule:test",
+        "scenario:ingest",
+    },
     "safety_reviewer": {"case:read", "case:comment", "case:review", "rule:test"},
     "perception_reviewer": {"case:read", "case:comment", "case:review", "rule:test"},
     "prediction_reviewer": {"case:read", "case:comment", "case:review", "rule:test"},
@@ -35,6 +41,7 @@ ROLE_PERMISSIONS = {
     "system_owner": {
         "case:read",
         "case:triage",
+        "scenario:ingest",
         "case:comment",
         "case:review",
         "case:review:approve",

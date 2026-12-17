@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     data_dir: str = "data/generated"
     runtime_dir: str = "data/runtime"
+    customer_profile_dir: str = "customer_profiles"
+    ingested_scenario_dir: str = "data/runtime/ingested_scenarios"
     case_store_backend: Literal["json", "postgresql"] = "json"
     database_url: str | None = None
     auth_mode: Literal["disabled", "oidc"] = "disabled"
@@ -81,6 +83,14 @@ class Settings(BaseSettings):
     @property
     def runtime_path(self) -> Path:
         return self._path_from_root(self.runtime_dir)
+
+    @property
+    def customer_profile_path(self) -> Path:
+        return self._path_from_root(self.customer_profile_dir)
+
+    @property
+    def ingested_scenario_path(self) -> Path:
+        return self._path_from_root(self.ingested_scenario_dir)
 
     @property
     def rag_corpus_file(self) -> Path:

@@ -17,7 +17,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.models import FailureFamily, ReplayFrame, ScenarioRecord, VehicleState
+from app.models import (
+    FailureFamily,
+    ReplayFrame,
+    ScenarioRecord,
+    TelemetryQualityIssue,
+    TelemetryQualityReport,
+    VehicleState,
+)
 
 REQUIRED_TRIAGE_METRICS = frozenset(
     {
@@ -83,31 +90,6 @@ class TelemetryProfile(BaseModel):
     required_post_event_s: float = Field(default=5.0, ge=0, le=60)
     event: EventMapping
     frame: FrameMapping
-
-
-class TelemetryQualityIssue(BaseModel):
-    code: Literal[
-        "incomplete_event_window",
-        "missing_metric_samples",
-        "invalid_metric_samples",
-        "nonmonotonic_timestamps",
-    ]
-    message: str
-
-
-class TelemetryQualityReport(BaseModel):
-    profile_id: str
-    frame_count: int
-    event_frame: int
-    pre_event_window_s: float
-    post_event_window_s: float
-    required_pre_event_s: float
-    required_post_event_s: float
-    missing_metric_samples: dict[str, int] = Field(default_factory=dict)
-    invalid_metric_samples: dict[str, int] = Field(default_factory=dict)
-    timestamps_monotonic: bool
-    triage_eligible: bool
-    issues: list[TelemetryQualityIssue] = Field(default_factory=list)
 
 
 class AdaptedTelemetry(BaseModel):
