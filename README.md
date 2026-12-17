@@ -10,7 +10,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 
 - A generator that creates 30 synthetic scenario cases by driving procedural roads in MetaDrive.
 - Five decision families: safety conflict, perception/localization/map, prediction/interaction, planning/control/compliance, and ODD/platform/handover.
-- A LangGraph triage workflow: deterministic evidence, active-rule retrieval, retrieval-grounded investigation guidance, expert routing, constrained LLM explanation, and a persisted human-review gate.
+- A LangGraph triage workflow: deterministic evidence, active-rule retrieval, retrieval-grounded investigation guidance, a bounded supervisor/specialist subgraph that prepares shared expert briefs, constrained LLM explanation, and a persisted human-review gate.
 - Two retrieval backends: a transparent local TF-IDF baseline and optional Qdrant dense-vector retrieval with source-family metadata filters.
 - Reproducible routing, narrative, and RAG retrieval evaluation with per-node workflow telemetry, with no automatic rule activation.
 - FastAPI endpoints for triage cases, comments, rule candidates, testing, and owner approval.

@@ -31,6 +31,10 @@ def test_case_rule_workflow() -> None:
         guidance = case["triage"]["investigation_guidance"]
         assert guidance["status"] == "available"
         assert guidance["sources"]
+        briefs = case["triage"]["expert_briefs"]
+        assert briefs
+        assert briefs[0]["family"] == "safety_conflict"
+        assert briefs[0]["selection_basis"] == "primary_family"
 
         review = client.post(
             f"/api/cases/{case['id']}/review",

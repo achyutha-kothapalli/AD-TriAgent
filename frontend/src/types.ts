@@ -78,6 +78,18 @@ export type InvestigationGuidance = {
   corpus_version?: string;
 };
 
+export type ExpertInvestigationBrief = {
+  agent_id: "safety_specialist" | "perception_specialist" | "prediction_specialist" | "planning_specialist" | "odd_handover_specialist";
+  role: string;
+  family: string;
+  selection_basis: "primary_family" | "contributing_factor";
+  objective: string;
+  evidence_focus: Evidence[];
+  investigation_questions: string[];
+  source_ids: string[];
+  decision_boundary: string;
+};
+
 export type Triage = {
   primary_family: string;
   primary_family_label: string;
@@ -89,6 +101,7 @@ export type Triage = {
   narrative_provenance?: { source: string; model?: string | null; fallback_reason?: string | null };
   active_rules: Rule[];
   investigation_guidance?: InvestigationGuidance;
+  expert_briefs: ExpertInvestigationBrief[];
 };
 
 export type Rule = {
