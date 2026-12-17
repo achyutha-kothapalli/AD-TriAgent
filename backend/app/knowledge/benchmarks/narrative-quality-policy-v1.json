@@ -1,0 +1,8 @@
+{
+  "policy_id": "ad-triage-narrative-quality",
+  "policy_version": "2026-12-17",
+  "minimum_human_labeled_candidates": 30,
+  "maximum_mean_absolute_error": 0.75,
+  "minimum_exact_agreement_rate": 0.5,
+  "minimum_exact_agreement_ci_95_lower": 0.3
+}
