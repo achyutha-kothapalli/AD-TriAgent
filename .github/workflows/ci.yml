@@ -53,3 +53,13 @@ jobs:
         run: pnpm run check
       - name: Production build
         run: pnpm run build
+
+  compose:
+    name: Compose configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose interpolation and schema
+        env:
+          POSTGRES_PASSWORD: ci-validation-only
+        run: docker compose --env-file .env.example config --quiet

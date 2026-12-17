@@ -17,7 +17,7 @@ boundaries in [architecture.md](architecture.md).
 | UI/review workspace | `frontend/src/components/` | `frontend/src/api.ts`, `frontend/src/types.ts`, backend response contract | `pnpm run check`, `pnpm run build` |
 | Case persistence and queue queries | `services/cases.py`, `services/postgres_cases.py`, `services/case_store_factory.py`, `persistence/`, `alembic/`, `api/cases.py` | `models.py`, `config.py`, `main.py`, health API, `docs/persistence.md`, `tests/test_case_persistence.py`, `tests/test_api_contracts.py` | JSON/PostgreSQL page-parity tests, API-contract test, and migration review |
 | Authentication / RBAC / audit | `services/authorization.py`, `services/audit.py`, `api/dependencies.py`, `api/audit.py` | `config.py`, `main.py`, mutation routes, `frontend/src/auth.ts`, `docs/authentication-and-audit.md`, `tests/test_authorization_audit.py` | token-validation and route-authorization tests; frontend type/build checks |
-| Deployment/configuration | `config.py`, `.env.example`, `compose.yaml`, `infra/` | README, deployment and multi-cloud docs, Terraform CI | container/config smoke test plus Terraform validation |
+| Deployment/configuration | `config.py`, `.env.example`, `compose.yaml`, `backend/Dockerfile`, `backend/docker-entrypoint.sh`, `infra/` | README, deployment and multi-cloud docs, Terraform CI | Compose interpolation/schema check, container runtime-boundary review, plus Terraform validation |
 
 ## Stable seams
 
