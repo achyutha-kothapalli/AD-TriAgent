@@ -57,4 +57,9 @@ model produces deterministic fallback prose; triage and the human-review gate
 continue. Unit tests construct both LangChain adapters with non-routable test
 values, so no cloud credentials or network calls are needed to verify this seam.
 
+The provider must also support the structured-output request used by the narrator.
+If an OpenAI-compatible gateway does not, the application safely uses deterministic
+fallback prose rather than accepting free-form output. See [LLM input/output
+safeguards](llm-safety.md) for the prompt allow-list and output validation rules.
+
 For the Azure adapter parameters, see the [LangChain AzureChatOpenAI reference](https://reference.langchain.com/python/langchain-openai/chat_models/azure/AzureChatOpenAI) and [Microsoft Foundry's LangChain guide](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-models).
