@@ -183,9 +183,11 @@ class RetrievedPassage(ApiModel):
 
 
 class InvestigationGuidance(ApiModel):
-    status: Literal["available", "disabled", "no_match"]
+    status: Literal["available", "disabled", "no_match", "unavailable"]
     retrieval_method: str
     decision_boundary: str
+    degraded: bool = False
+    degradation_reason: str | None = None
     directions: list[InvestigationDirection] = Field(default_factory=list)
     sources: list[InvestigationSource] = Field(default_factory=list)
     retrieved_passages: list[RetrievedPassage] = Field(default_factory=list)

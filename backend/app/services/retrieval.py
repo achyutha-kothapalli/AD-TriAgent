@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
+
+import httpx
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 if TYPE_CHECKING:
     from app.config import Settings
@@ -31,6 +35,15 @@ FAMILY_QUERY_TERMS = {
     "planning_control": "lane deviation control maneuver trajectory compliance",
     "odd_handover": "operational design domain fallback handover system health takeover",
 }
+logger = logging.getLogger(__name__)
+QDRANT_AVAILABILITY_ERRORS = (
+    OSError,
+    TimeoutError,
+    RuntimeError,
+    httpx.HTTPError,
+    ResponseHandlingException,
+    UnexpectedResponse,
+)
 
 
 def _tokens(value: str) -> set[str]:
@@ -127,6 +140,64 @@ class GuidanceRetriever(Protocol):
     def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]: ...
 
     def close(self) -> None: ...
+
+
+def unavailable_guidance(error: Exception) -> dict[str, Any]:
+    """Return an explicit advisory failure state without changing the triage route."""
+
+    return {
+        "status": "unavailable",
+        "retrieval_method": "approved_guidance_unavailable",
+        "decision_boundary": (
+            "Guidance retrieval is unavailable. It cannot change the deterministic routing decision "
+            "or human approval requirement."
+        ),
+        "degraded": True,
+        "degradation_reason": type(error).__name__,
+        "directions": [],
+        "sources": [],
+        "retrieved_passages": [],
+    }
+
+
+class DegradedGuidanceRetriever:
+    """Expose a startup fallback instead of preventing the triage service from starting."""
+
+    def __init__(
+        self,
+        delegate: GuidanceRetriever,
+        *,
+        failed_backend: str,
+        degradation_reason: str,
+    ) -> None:
+        self.delegate = delegate
+        self.failed_backend = failed_backend
+        self.degradation_reason = degradation_reason
+
+    def catalog(self) -> dict[str, Any]:
+        catalog = self.delegate.catalog()
+        catalog.update(
+            {
+                "configured_backend": self.failed_backend,
+                "degraded": True,
+                "degradation_reason": self.degradation_reason,
+            }
+        )
+        return catalog
+
+    def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]:
+        guidance = self.delegate.retrieve(triage)
+        guidance.update(
+            {
+                "degraded": True,
+                "degradation_reason": self.degradation_reason,
+                "retrieval_method": f"{self.failed_backend}_unavailable_fallback_tfidf",
+            }
+        )
+        return guidance
+
+    def close(self) -> None:
+        self.delegate.close()
 
 
 class Embedder(Protocol):
@@ -353,6 +424,7 @@ class QdrantInvestigationRetriever:
         local_path: Path,
         url: str | None = None,
         api_key: str | None = None,
+        timeout_seconds: float = 5.0,
         embedder: Embedder | None = None,
         client: Any | None = None,
     ) -> None:
@@ -361,7 +433,7 @@ class QdrantInvestigationRetriever:
         self.collection_name = collection_name
         self.embedding_model = embedding_model
         self.embedder = embedder or FastEmbedEmbedder(embedding_model)
-        self.client = client or self._create_client(url, api_key, local_path)
+        self.client = client or self._create_client(url, api_key, local_path, timeout_seconds)
         self._sync_chunks()
 
     def catalog(self) -> dict[str, Any]:
@@ -372,6 +444,21 @@ class QdrantInvestigationRetriever:
         return catalog
 
     def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return self._retrieve_dense(triage)
+        except QDRANT_AVAILABILITY_ERRORS as error:
+            logger.warning("Qdrant retrieval degraded to local TF-IDF: %s", type(error).__name__)
+            guidance = self.lexical.retrieve(triage)
+            guidance.update(
+                {
+                    "degraded": True,
+                    "degradation_reason": type(error).__name__,
+                    "retrieval_method": "qdrant_unavailable_fallback_tfidf",
+                }
+            )
+            return guidance
+
+    def _retrieve_dense(self, triage: dict[str, Any]) -> dict[str, Any]:
         from qdrant_client import models
 
         family = str(triage["primary_family"])
@@ -409,11 +496,17 @@ class QdrantInvestigationRetriever:
     def close(self) -> None:
         self.client.close()
 
-    def _create_client(self, url: str | None, api_key: str | None, local_path: Path) -> Any:
+    def _create_client(
+        self,
+        url: str | None,
+        api_key: str | None,
+        local_path: Path,
+        timeout_seconds: float,
+    ) -> Any:
         from qdrant_client import QdrantClient
 
         if url and url.strip():
-            return QdrantClient(url=url.strip(), api_key=api_key, timeout=15)
+            return QdrantClient(url=url.strip(), api_key=api_key, timeout=timeout_seconds)
         local_path.mkdir(parents=True, exist_ok=True)
         return QdrantClient(path=str(local_path))
 
@@ -466,13 +559,22 @@ def create_investigation_retriever(settings: Settings) -> GuidanceRetriever:
     if backend == "qdrant":
         if not settings.rag_enabled:
             return InvestigationRetriever(settings.rag_corpus_file, enabled=False, top_k=settings.rag_top_k)
-        return QdrantInvestigationRetriever(
-            settings.rag_corpus_file,
-            top_k=settings.rag_top_k,
-            embedding_model=settings.rag_embedding_model,
-            collection_name=settings.qdrant_collection,
-            local_path=settings.qdrant_local_directory,
-            url=settings.qdrant_url,
-            api_key=settings.qdrant_api_key,
-        )
+        try:
+            return QdrantInvestigationRetriever(
+                settings.rag_corpus_file,
+                top_k=settings.rag_top_k,
+                embedding_model=settings.rag_embedding_model,
+                collection_name=settings.qdrant_collection,
+                local_path=settings.qdrant_local_directory,
+                url=settings.qdrant_url,
+                api_key=settings.qdrant_api_key,
+                timeout_seconds=settings.qdrant_timeout_seconds,
+            )
+        except QDRANT_AVAILABILITY_ERRORS as error:
+            logger.warning("Qdrant startup degraded to local TF-IDF: %s", type(error).__name__)
+            return DegradedGuidanceRetriever(
+                InvestigationRetriever(settings.rag_corpus_file, enabled=True, top_k=settings.rag_top_k),
+                failed_backend="qdrant",
+                degradation_reason=type(error).__name__,
+            )
     raise ValueError("RAG_BACKEND must be either 'tfidf' or 'qdrant'")

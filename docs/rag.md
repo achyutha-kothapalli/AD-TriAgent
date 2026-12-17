@@ -64,12 +64,17 @@ public pages with unconfirmed reuse rights without explicit approval and control
 
 `retrieve_investigation_guidance` is an explicit LangGraph node. It persists its
 result in the case, records safe observability metadata, and is visible in the
-review room. If retrieval is unavailable, deterministic triage still runs and the
-case remains in human review.
+review room. A live Qdrant query failure degrades to the same approved local
+TF-IDF corpus and marks the returned guidance as degraded. A Qdrant startup
+failure also starts the service on the local corpus. If all retrieval fails, the
+workflow records an explicit `unavailable` state with no passages or directions;
+deterministic triage still runs and the case remains in human review.
 
 `GET /api/investigation-sources` returns corpus provenance plus document and chunk
-counts. Retrieval needs no LLM API key. Configure `RAG_BACKEND=qdrant` to activate
-the vector backend; a blank `QDRANT_URL` uses local persisted Qdrant mode.
+counts, including startup-degradation metadata when applicable. Retrieval needs no
+LLM API key. Configure `RAG_BACKEND=qdrant` to activate the vector backend; a
+blank `QDRANT_URL` uses local persisted Qdrant mode. Set
+`QDRANT_TIMEOUT_SECONDS` to bound remote calls.
 
 ## Evaluation plan
 

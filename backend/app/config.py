@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     qdrant_api_key: str | None = None
     qdrant_collection: str = "triage_guidance"
     qdrant_local_path: str = "data/runtime/qdrant"
+    qdrant_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
     mlflow_enabled: bool = False
     mlflow_tracking_uri: str | None = None
     mlflow_experiment: str = "AD-TriAgent"
