@@ -63,15 +63,29 @@ useful to expose uncertainty, not to justify a release. A real label set should
 also record its review protocol and inter-reviewer disagreement outside of the
 runtime report.
 
-## Narrative judge design
+## Narrative judge
 
-LLM-as-judge is planned as a **separate, opt-in offline benchmark** for narrative
-quality. It will score only evidence faithfulness, whether the advisory boundary
-was preserved, and usefulness of suggested investigation directions. Its inputs
-will be a versioned candidate set plus blinded human labels; results will report
-agreement and calibration against those labels. It will never be called from the
-triage route and it cannot influence routing, root-cause findings, rule mining,
-approval, or case status.
+The optional LLM-as-judge evaluator is a **separate, offline benchmark** for
+narrative quality. It scores only evidence faithfulness, whether the advisory
+boundary was preserved, and usefulness of investigation directions. It accepts a
+versioned candidate manifest containing the narrative, the deterministic evidence,
+approved retrieved passages, and optional blinded human scores. It reports a
+content hash, average judge scores, per-candidate constrained flags, mean absolute
+error, and exact agreement against human labels.
+
+```powershell
+cd backend
+uv run --python 3.12 python -m app.narrative_evaluation `
+  --input ../data/evaluations/narrative-candidates-v1.json `
+  --output ../data/runtime/evaluations/narrative-v1.json
+```
+
+It requires server-side `LLM_API_KEY` and `LLM_MODEL`, but it does not require
+`LLM_ENABLED=true`: production triage may keep narrative generation disabled while
+an approved offline evaluation operator runs this benchmark. Do not submit real
+vehicle data, personal data, or unapproved passages to an external model. The
+module is not imported by FastAPI or the LangGraph workflow and cannot influence
+routing, root-cause findings, rule mining, approval, or case status.
 
 ## Runtime observability
 

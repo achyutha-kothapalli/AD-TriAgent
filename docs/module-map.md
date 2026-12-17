@@ -7,7 +7,7 @@ boundaries in [architecture.md](architecture.md).
 | Change area | Primary owner | Also inspect | Minimum validation |
 | --- | --- | --- | --- |
 | Metric/evidence routing | `services/evidence.py` | `models.py`, `workflows/triage.py`, `tests/test_evidence.py`, `tests/test_evaluation.py` | evidence and evaluation tests |
-| Evaluation and observability | `evaluation.py`, `services/observability.py` | `models.py`, `config.py`, `api/health.py`, `docs/evaluation.md`, `tests/test_evaluation.py`, `tests/test_observability.py` | evaluation and observer tests; inspect report schema/SLO boundary |
+| Evaluation and observability | `evaluation.py`, `narrative_evaluation.py`, `services/observability.py` | `models.py`, `config.py`, `api/health.py`, `docs/evaluation.md`, `tests/test_evaluation.py`, `tests/test_narrative_evaluation.py`, `tests/test_observability.py` | evaluation and observer tests; inspect report schema/SLO boundary |
 | LangGraph node/route | `workflows/triage.py` | `main.py`, `services/observability.py`, `services/mlflow_tracing.py`, `tests/test_case_workflow.py` | workflow test plus trace assertions |
 | RAG corpus/retrieval | `services/retrieval.py`, `knowledge/documents/` | `docs/rag.md`, `services/narrator.py`, frontend guidance component, `tests/test_retrieval.py` | lexical and Qdrant retrieval tests |
 | Customer telemetry mapping | `integrations/telemetry_adapter.py` | `models.py`, `customer_profiles/`, `samples/customer_telemetry/`, `docs/data-contract.md` | adapter tests with profile fixture |
