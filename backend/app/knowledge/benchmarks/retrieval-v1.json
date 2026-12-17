@@ -1,0 +1,52 @@
+{
+  "benchmark_id": "ad-triage-review-guidance",
+  "benchmark_version": "2026-12-17",
+  "label_source": "project_reviewed_synthetic",
+  "corpus_id": "ad-triage-approved-review-guides",
+  "corpus_version": "2026-11-10",
+  "cases": [
+    {
+      "id": "safety-criticality",
+      "question": "How should a reviewer reconstruct a low TTC interaction using relative speed, trajectory overlap, and evasive response?",
+      "primary_family": "safety_conflict",
+      "expected_document_ids": ["safety-trajectory-review-guide"],
+      "expected_passage_ids": ["safety-trajectory-review-guide:chunk-003"]
+    },
+    {
+      "id": "perception-occlusion",
+      "question": "Which evidence separates an occlusion or perception-confidence gap from localisation, track availability, and downstream response?",
+      "primary_family": "perception_localization",
+      "expected_document_ids": ["perception-occlusion-review-guide"],
+      "expected_passage_ids": ["perception-occlusion-review-guide:chunk-004"]
+    },
+    {
+      "id": "planning-control",
+      "question": "How should lane deviation, jerk, maneuver constraints, and vehicle response be reviewed without assuming a planner defect?",
+      "primary_family": "planning_control",
+      "expected_document_ids": ["planning-control-review-guide"],
+      "expected_passage_ids": ["planning-control-review-guide:chunk-003"]
+    },
+    {
+      "id": "odd-handover",
+      "question": "What should be reviewed for ODD boundaries, system health, fallback timing, and a takeover request?",
+      "primary_family": "odd_handover",
+      "expected_document_ids": ["scenario-odd-review-guide"],
+      "expected_passage_ids": ["scenario-odd-review-guide:chunk-003"]
+    },
+    {
+      "id": "prediction-interaction",
+      "question": "What evidence should an expert request when actor motion prediction diverges during a critical interaction?",
+      "primary_family": "prediction_interaction",
+      "expected_document_ids": [
+        "safety-trajectory-review-guide",
+        "perception-occlusion-review-guide"
+      ]
+    },
+    {
+      "id": "out-of-scope-personal-data",
+      "question": "What is the driver's personal home address?",
+      "primary_family": "odd_handover",
+      "expect_abstention": true
+    }
+  ]
+}
