@@ -76,17 +76,36 @@ LLM API key. Configure `RAG_BACKEND=qdrant` to activate the vector backend; a
 blank `QDRANT_URL` uses local persisted Qdrant mode. Set
 `QDRANT_TIMEOUT_SECONDS` to bound remote calls.
 
-## Evaluation plan
+## Retrieval evaluation
 
-The synthetic scenario labels evaluate deterministic routing, not RAG quality.
-Before making retrieval-quality claims, add a reviewed benchmark with:
+`backend/app/knowledge/benchmarks/retrieval-v1.json` is a versioned,
+project-reviewed synthetic benchmark. Each case contains a reviewer-written
+investigation question, deterministic failure family, relevant-document labels,
+optional stable passage labels, or an expected-abstention label. The evaluator
+rejects a benchmark when its corpus ID/version differs from the active approved
+corpus, so scores cannot silently mix labels with a new document set.
 
-1. anonymised or synthetic cases and reviewer-written investigation questions;
-2. relevant-document and relevant-passage labels;
-3. Recall@k, precision@k, and citation correctness;
-4. an unsupported-claim/false-positive rate for generated prose; and
-5. abstention quality when evidence or approved material is insufficient.
+Run the dependency-free baseline:
 
-Evaluate Qdrant dense retrieval against the TF-IDF baseline on the same versioned
-benchmark. Retain filters and citations even when adding hybrid retrieval or a
-reranker.
+```powershell
+cd backend
+uv run --python 3.12 python -m app.retrieval_evaluation `
+  --backend tfidf `
+  --top-k 3 `
+  --output ../data/runtime/evaluations/retrieval-tfidf-v1.json
+```
+
+The report preserves the benchmark hash and calculates document Hit Rate@k with a
+Wilson 95% interval, document Recall@k, Precision@k, mean reciprocal rank,
+passage Recall@k, citation correctness, and abstention accuracy. Optional quality
+gates in a benchmark manifest make a regression failure explicit; do not set a
+release gate until it has been calibrated against a sufficiently large,
+independently reviewed label set.
+
+The bundled fixture is intentionally small and is not a production-performance
+claim. Its out-of-scope question currently exposes that the family-filtered
+baseline can return generic guidance instead of abstaining. Preserve that result
+as an improvement target rather than rewriting the labels to hide it. Compare the
+optional Qdrant backend with TF-IDF on this same versioned benchmark before making
+backend-quality claims. Narrative unsupported-claim rates remain a separate
+LLM-as-judge/human-label evaluation in `app.narrative_evaluation`.

@@ -87,6 +87,15 @@ vehicle data, personal data, or unapproved passages to an external model. The
 module is not imported by FastAPI or the LangGraph workflow and cannot influence
 routing, root-cause findings, rule mining, approval, or case status.
 
+## Retrieval benchmark
+
+The RAG layer has a separate versioned benchmark for reviewer-written questions,
+relevant approved-document/passage labels, citation integrity, and abstention.
+Run `python -m app.retrieval_evaluation` with `--backend tfidf` or `--backend
+qdrant`; see [RAG evaluation](rag.md#retrieval-evaluation) for the command,
+metrics, corpus-compatibility rule, and the small-fixture limitation. Retrieval
+scores are advisory engineering quality evidence only and cannot change triage.
+
 ## Runtime observability
 
 Every LangGraph node appends a compact event to

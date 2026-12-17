@@ -12,7 +12,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - Five decision families: safety conflict, perception/localization/map, prediction/interaction, planning/control/compliance, and ODD/platform/handover.
 - A LangGraph triage workflow: deterministic evidence, active-rule retrieval, retrieval-grounded investigation guidance, expert routing, constrained LLM explanation, and a persisted human-review gate.
 - Two retrieval backends: a transparent local TF-IDF baseline and optional Qdrant dense-vector retrieval with source-family metadata filters.
-- Reproducible corpus evaluation and per-node workflow telemetry, with no automatic rule activation.
+- Reproducible routing, narrative, and RAG retrieval evaluation with per-node workflow telemetry, with no automatic rule activation.
 - FastAPI endpoints for triage cases, comments, rule candidates, testing, and owner approval.
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
 - Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.

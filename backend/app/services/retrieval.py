@@ -139,6 +139,8 @@ class GuidanceRetriever(Protocol):
 
     def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]: ...
 
+    def retrieve_for_evaluation(self, primary_family: str, question: str) -> dict[str, Any]: ...
+
     def close(self) -> None: ...
 
 
@@ -187,6 +189,13 @@ class DegradedGuidanceRetriever:
 
     def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]:
         guidance = self.delegate.retrieve(triage)
+        return self._mark_degraded(guidance)
+
+    def retrieve_for_evaluation(self, primary_family: str, question: str) -> dict[str, Any]:
+        guidance = self.delegate.retrieve_for_evaluation(primary_family, question)
+        return self._mark_degraded(guidance)
+
+    def _mark_degraded(self, guidance: dict[str, Any]) -> dict[str, Any]:
         guidance.update(
             {
                 "degraded": True,
@@ -296,6 +305,16 @@ class InvestigationRetriever:
 
         family = str(triage["primary_family"])
         query = self._query_for(triage)
+        return self._retrieve_for_query(family, query)
+
+    def retrieve_for_evaluation(self, primary_family: str, question: str) -> dict[str, Any]:
+        """Run a reviewer-written benchmark question through the production ranker."""
+
+        if not self.enabled:
+            return self._empty_result("disabled", "local_tfidf_chunked_documents_with_family_metadata")
+        return self._retrieve_for_query(primary_family, _tokens(question))
+
+    def _retrieve_for_query(self, family: str, query: set[str]) -> dict[str, Any]:
         eligible = [chunk for chunk in self.chunks if family in chunk.document.families] or self.chunks
         ranked = sorted(
             ((self._score(query, chunk, family), chunk) for chunk in eligible),
@@ -444,11 +463,19 @@ class QdrantInvestigationRetriever:
         return catalog
 
     def retrieve(self, triage: dict[str, Any]) -> dict[str, Any]:
+        family = str(triage["primary_family"])
+        query_terms = self.lexical._query_for(triage)
+        return self._retrieve_with_fallback(family, query_terms)
+
+    def retrieve_for_evaluation(self, primary_family: str, question: str) -> dict[str, Any]:
+        return self._retrieve_with_fallback(primary_family, _tokens(question))
+
+    def _retrieve_with_fallback(self, family: str, query_terms: set[str]) -> dict[str, Any]:
         try:
-            return self._retrieve_dense(triage)
+            return self._retrieve_dense(family, query_terms)
         except QDRANT_AVAILABILITY_ERRORS as error:
             logger.warning("Qdrant retrieval degraded to local TF-IDF: %s", type(error).__name__)
-            guidance = self.lexical.retrieve(triage)
+            guidance = self.lexical.retrieve_for_evaluation(family, " ".join(sorted(query_terms)))
             guidance.update(
                 {
                     "degraded": True,
@@ -458,11 +485,9 @@ class QdrantInvestigationRetriever:
             )
             return guidance
 
-    def _retrieve_dense(self, triage: dict[str, Any]) -> dict[str, Any]:
+    def _retrieve_dense(self, family: str, query_terms: set[str]) -> dict[str, Any]:
         from qdrant_client import models
 
-        family = str(triage["primary_family"])
-        query_terms = self.lexical._query_for(triage)
         query_vector = self.embedder.embed([" ".join(sorted(query_terms))])[0]
         query_filter = models.Filter(
             must=[
