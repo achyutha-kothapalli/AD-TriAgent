@@ -2,7 +2,11 @@
 
 ## Trust boundary
 
-FastAPI owns scenario data, numerical evidence extraction, case state, and optional outbound Slack notifications. Case state uses the local JSON store by default or an opt-in PostgreSQL JSONB document envelope. The React browser receives replay data and approved public case state; it never receives LLM-provider, database, or notification credentials.
+FastAPI owns scenario data, numerical evidence extraction, case state, optional
+outbound Slack notifications, and server-side authorization. Case state uses the
+local JSON store by default or an opt-in PostgreSQL JSONB document envelope. The
+React browser receives replay data and approved public case state; it never
+receives LLM-provider, database, notification, or OIDC client-secret credentials.
 
 `app.main` is the composition root only. HTTP routes are grouped under `app.api`
 (`scenarios`, `cases`, `rules`, and `health`), while the Pydantic models in
@@ -15,8 +19,12 @@ handoff seam: a route change should not require editing workflow construction.
 2. The generator writes a 150-frame, 10 Hz replay document with a disengagement anchor at frame 100.
 3. A LangGraph workflow invokes the evidence extractor, retrieves active rules and licence-aware investigation documents, assigns the relevant expert route, then sets a case-level `awaiting_human_review` gate. Primary routing favours category-specific diagnostics over incidental simulation dynamics; TTC and jerk remain evidence and may be contributing safety signals.
 4. The default local TF-IDF retriever, or an optional Qdrant dense-vector retriever with approved-document, corpus-version, and failure-family metadata filters, provides cited document passages from an allow-listed corpus of project-authored review guides. A LangChain OpenAI-compatible model may draft an explanation inside the workflow, but it may not overwrite numerical evidence, change the route, establish a root cause, or activate a rule.
-5. Comments create provenance-linked candidate rules in the selected provenance graph backend.
-6. A candidate is tested on the corpus, then only a system owner may activate a passing rule.
+5. In OIDC mode, FastAPI validates the bearer token and applies role permissions
+   before a collaborator can make a state-changing request.
+6. Comments create provenance-linked candidate rules in the selected provenance graph backend.
+7. A candidate is tested on the corpus, then only a system owner may activate a passing rule.
+8. The application appends a redacted identity-bound audit event for authorization
+   denials and successful human actions.
 
 ## Agent workflow
 
@@ -53,6 +61,16 @@ for migration, contract testing, and the single-process deployment boundary.
 ## Notification adapter
 
 The local activity timeline is the source of truth. Slack is a best-effort mirror, so a transient external outage cannot erase case provenance. Configure it only with an approved webhook URL.
+
+## OIDC authorization and audit
+
+Local disabled-auth mode is limited to the synthetic demo. OIDC mode validates
+issuer, audience, JWKS signature, and supported JWT algorithms on the server, then
+maps the role claim to centralized permissions. Client payloads cannot claim the
+system-owner role or impersonate a real reviewer. JSON deployments append audit
+events to a local JSONL file; PostgreSQL deployments use the `triage_audit_events`
+table. See [authentication and audit](authentication-and-audit.md) for role mapping,
+retention boundaries, and deployment configuration.
 
 ## Optional MLflow tracing
 

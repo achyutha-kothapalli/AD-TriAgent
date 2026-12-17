@@ -58,6 +58,14 @@ the hosting provider's secret manager. Keep `LLM_ENABLED=false` for a no-key dem
 The public demo must use only the supplied synthetic corpus. Do not upload real
 vehicle telemetry or credentials to a shared demonstration deployment.
 
+## Identity and audit for a hosted deployment
+
+Do not make the local `AUTH_MODE=disabled` demo public. Configure an OIDC issuer,
+API audience, JWKS URL, and role claim for the backend, then rebuild the frontend
+with the public PKCE client configuration. No OIDC client secret belongs in the
+frontend image or `.env` file. The [authentication and audit guide](authentication-and-audit.md)
+contains the role matrix, audit schema, and provider setup checklist.
+
 ## Persistence boundary
 
 The POC uses `AsyncSqliteSaver` for durable local checkpoints. SQLite is appropriate

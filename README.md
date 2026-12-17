@@ -138,6 +138,15 @@ does not yet remove the single-backend-replica constraint imposed by the SQLite
 LangGraph checkpoint and optional embedded RelateDB graph. See the
 [PostgreSQL persistence guide](docs/persistence.md).
 
+### Optional OIDC access control and audit trail
+
+`AUTH_MODE=disabled` is intentionally the local synthetic-demo default. Set
+`AUTH_MODE=oidc` to validate browser bearer tokens against an issuer, audience,
+and JWKS, then map token roles to server-enforced reviewer and system-owner
+permissions. The React client uses PKCE and contains no client secret. Every
+decision-changing action is recorded in the selected audit store. See the
+[authentication and audit guide](docs/authentication-and-audit.md).
+
 ### Human decision boundary
 
 The system accelerates investigation and preserves shared context; it never turns an AI suggestion into a safety decision by itself. LangGraph persists the case in `awaiting_human_review` after extracting evidence and assigning reviewers. The system owner approves rule activation only after a passing regression test, while every expert comment, candidate rule, test result, and approval is retained as case provenance in the selected graph backend.

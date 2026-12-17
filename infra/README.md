@@ -60,7 +60,12 @@ and provider schemas only; it cannot plan against an account or create resources
    module; do not use targeted applies as a normal deployment practice.
 4. Run the provider's manual corpus-seeding workload once. It generates the 30
    synthetic scenarios on the provider's persistent runtime volume.
-5. Verify `/health`, run a triage case, and inspect provider logs. Keep
+5. Configure OIDC before public access. The Terraform reference rejects
+   `environment = "prod"` unless `auth_mode = "oidc"` and the issuer, audience,
+   and JWKS endpoint are supplied. Build the React image separately with its
+   public PKCE settings; never put a client secret in Terraform or the image.
+6. Verify `/health`, sign in with a least-privilege viewer and owner account, run
+   a triage case, inspect `/api/audit`, and check provider logs. Keep
    `LLM_ENABLED=false` until an approved server-side secret is configured.
 
 The application images are separate from Terraform because image builds are an

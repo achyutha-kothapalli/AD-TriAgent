@@ -14,6 +14,7 @@ boundaries in [architecture.md](architecture.md).
 | API contract | `models.py`, `api/` routes | `frontend/src/types.ts`, API client, workflow output | route contract test + frontend build |
 | UI/review workspace | `frontend/src/components/` | `frontend/src/api.ts`, `frontend/src/types.ts`, backend response contract | `pnpm run check`, `pnpm run build` |
 | Case persistence | `services/cases.py`, `services/postgres_cases.py`, `services/case_store_factory.py`, `persistence/`, `alembic/` | `config.py`, `main.py`, health API, `docs/persistence.md`, `tests/test_case_persistence.py` | JSON/PostgreSQL contract tests plus migration review |
+| Authentication / RBAC / audit | `services/authorization.py`, `services/audit.py`, `api/dependencies.py`, `api/audit.py` | `config.py`, `main.py`, mutation routes, `frontend/src/auth.ts`, `docs/authentication-and-audit.md`, `tests/test_authorization_audit.py` | token-validation and route-authorization tests; frontend type/build checks |
 | Deployment/configuration | `config.py`, `.env.example`, `compose.yaml`, `infra/` | README, deployment and multi-cloud docs, Terraform CI | container/config smoke test plus Terraform validation |
 
 ## Stable seams
@@ -35,5 +36,6 @@ Read the full workflow and contracts before changing any of the following:
 - human-review or rule-approval checks;
 - RAG approval/corpus-version filters;
 - persistence format or checkpoint IDs.
+- authentication mode, token claims, role permissions, or audit-event fields.
 
 These changes cross API, frontend, provenance, evaluation, and workflow state.
