@@ -9,6 +9,13 @@ services:
       RUNTIME_DIR: data/runtime
       CASE_STORE_BACKEND: ${CASE_STORE_BACKEND:-json}
       DATABASE_URL: ${DATABASE_URL:-}
+      AUTH_MODE: ${AUTH_MODE:-disabled}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      AUTH_JWKS_URL: ${AUTH_JWKS_URL:-}
+      AUTH_ROLES_CLAIM: ${AUTH_ROLES_CLAIM:-roles}
+      AUTH_NAME_CLAIM: ${AUTH_NAME_CLAIM:-name}
+      AUTH_JWT_ALGORITHMS: ${AUTH_JWT_ALGORITHMS:-RS256,ES256}
       LLM_ENABLED: ${LLM_ENABLED:-false}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
@@ -41,6 +48,10 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         VITE_API_URL: http://localhost:8000
+        VITE_AUTH_MODE: ${VITE_AUTH_MODE:-disabled}
+        VITE_OIDC_AUTHORITY: ${VITE_OIDC_AUTHORITY:-}
+        VITE_OIDC_CLIENT_ID: ${VITE_OIDC_CLIENT_ID:-}
+        VITE_OIDC_SCOPE: ${VITE_OIDC_SCOPE:-openid profile email}
     depends_on:
       backend:
         condition: service_healthy

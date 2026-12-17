@@ -14,6 +14,12 @@ module "workload" {
   graph_backend     = var.graph_backend
   rag_backend       = var.rag_backend
   qdrant_url        = var.qdrant_url
+  auth_mode         = var.auth_mode
+  auth_issuer       = var.auth_issuer
+  auth_audience     = var.auth_audience
+  auth_jwks_url     = var.auth_jwks_url
+  auth_roles_claim  = var.auth_roles_claim
+  auth_name_claim   = var.auth_name_claim
   cors_origins      = var.cors_origins
   tags              = var.tags
 }

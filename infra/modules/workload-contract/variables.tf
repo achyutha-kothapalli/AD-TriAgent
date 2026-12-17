@@ -89,6 +89,47 @@ variable "qdrant_url" {
   sensitive   = false
 }
 
+variable "auth_mode" {
+  description = "Backend authentication mode. disabled is local/demo only; oidc validates bearer tokens."
+  type        = string
+  default     = "disabled"
+
+  validation {
+    condition     = contains(["disabled", "oidc"], var.auth_mode)
+    error_message = "auth_mode must be disabled or oidc."
+  }
+}
+
+variable "auth_issuer" {
+  description = "Expected OIDC issuer URL. Public identity metadata, not a secret."
+  type        = string
+  default     = ""
+}
+
+variable "auth_audience" {
+  description = "Expected API audience in the bearer token. Public identity metadata."
+  type        = string
+  default     = ""
+}
+
+variable "auth_jwks_url" {
+  description = "OIDC JSON Web Key Set endpoint for backend token validation."
+  type        = string
+  default     = ""
+}
+
+variable "auth_roles_claim" {
+  description = "JWT claim containing application roles."
+  type        = string
+  default     = "roles"
+}
+
+variable "auth_name_claim" {
+  description = "JWT claim used for the human-readable audit identity."
+  type        = string
+  default     = "name"
+}
+
 variable "cors_origins" {
   description = "Trusted browser origins. Empty is valid for a same-origin gateway deployment."
   type        = list(string)
