@@ -23,6 +23,24 @@ available. It intentionally does not probe optional LLM or Slack providers, whic
 would add cost, leak operational timing, and make a non-decision dependency block
 triage.
 
+## Container runtime boundary
+
+The Compose backend uses an immutable application filesystem, a `noexec` temporary
+filesystem, and a named volume mounted only at `data/runtime`. Its entrypoint
+starts as root solely to initialise the Docker-created runtime-volume ownership;
+the FastAPI process then runs as the unprivileged `triagent` user. Generated
+scenarios remain mounted read-only.
+
+The backend image deliberately has no credentials baked into it. Set server-only
+LLM, Qdrant, Slack, database, and MLflow settings through the deployment secret
+manager or a local `.env` file. `compose.yaml` explicitly forwards every backend
+provider, graph, retrieval, and observability setting documented in `.env.example`;
+frontend `VITE_*` values remain public build-time configuration only.
+
+This improves the local production-shaped demo but is not a substitute for network
+policy, image scanning, secret rotation, backups, or a managed identity boundary
+in a customer deployment.
+
 ## Optional vector retrieval
 
 The default image starts with the dependency-free TF-IDF retrieval backend. To
