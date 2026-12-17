@@ -1,4 +1,5 @@
 {
+  "schema_version": "2026-12-17",
   "id": "urban-delivery-fleet",
   "source_system": "FleetOps event export",
   "sampling_hz": 10,
