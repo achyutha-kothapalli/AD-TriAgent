@@ -10,6 +10,9 @@ from app.models import ObservabilitySloAlert, ObservabilitySummary, WorkflowNode
 
 SAFE_DETAIL_KEYS = {
     "error_type",
+    "expert_brief_count",
+    "expert_investigation_error_type",
+    "expert_investigation_status",
     "guidance_degradation_reason",
     "guidance_status",
     "narrative_source",

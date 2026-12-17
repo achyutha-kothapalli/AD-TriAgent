@@ -14,6 +14,7 @@ from app.services.mlflow_tracing import MLflowTracer
 from app.services.narrator import TriageNarrator
 from app.services.observability import WorkflowObserver
 from app.services.retrieval import GuidanceRetriever, unavailable_guidance
+from app.workflows.expert_investigation import ExpertInvestigationGraph
 
 REVIEW_ROUTES = {
     "safety_conflict": ["Safety reviewer", "System owner"],
@@ -46,6 +47,7 @@ class TriageWorkflow:
         extractor: EvidenceExtractor,
         narrator: TriageNarrator,
         retriever: GuidanceRetriever,
+        expert_investigation: ExpertInvestigationGraph,
         observer: WorkflowObserver,
         mlflow_tracer: MLflowTracer,
         checkpointer: Any,
@@ -56,6 +58,7 @@ class TriageWorkflow:
         self.extractor = extractor
         self.narrator = narrator
         self.retriever = retriever
+        self.expert_investigation = expert_investigation
         self.observer = observer
         self.mlflow_tracer = mlflow_tracer
         self.checkpointer = checkpointer
@@ -66,6 +69,7 @@ class TriageWorkflow:
         workflow.add_node("extract_evidence", self._extract_evidence)
         workflow.add_node("retrieve_active_rules", self._retrieve_active_rules)
         workflow.add_node("retrieve_investigation_guidance", self._retrieve_investigation_guidance)
+        workflow.add_node("coordinate_expert_investigation", self._coordinate_expert_investigation)
         workflow.add_node("assign_review_route", self._assign_review_route)
         workflow.add_node("draft_explanation", self._draft_explanation)
         workflow.add_node("await_human_review", self._await_human_review)
@@ -74,7 +78,8 @@ class TriageWorkflow:
         workflow.add_edge(START, "extract_evidence")
         workflow.add_edge("extract_evidence", "retrieve_active_rules")
         workflow.add_edge("retrieve_active_rules", "retrieve_investigation_guidance")
-        workflow.add_edge("retrieve_investigation_guidance", "assign_review_route")
+        workflow.add_edge("retrieve_investigation_guidance", "coordinate_expert_investigation")
+        workflow.add_edge("coordinate_expert_investigation", "assign_review_route")
         workflow.add_edge("assign_review_route", "draft_explanation")
         workflow.add_edge("draft_explanation", "await_human_review")
         workflow.add_edge("await_human_review", "persist_case")
@@ -116,6 +121,21 @@ class TriageWorkflow:
         with self._measure("assign_review_route", state):
             family = state["triage"]["primary_family"]
             return {"review_route": REVIEW_ROUTES.get(family, ["System owner"])}
+
+    def _coordinate_expert_investigation(self, state: TriageState) -> TriageState:
+        """Prepare advisory specialist tasks without giving the subgraph routing authority."""
+
+        with self._measure("coordinate_expert_investigation", state) as details:
+            triage = dict(state["triage"])
+            try:
+                triage["expert_briefs"] = self.expert_investigation.prepare(triage)
+                details["expert_investigation_status"] = "prepared"
+            except (OSError, RuntimeError, ValueError) as error:
+                triage["expert_briefs"] = []
+                details["expert_investigation_status"] = "unavailable"
+                details["expert_investigation_error_type"] = type(error).__name__
+            details["expert_brief_count"] = len(triage["expert_briefs"])
+            return {"triage": triage}
 
     async def _draft_explanation(self, state: TriageState) -> TriageState:
         with self._measure("draft_explanation", state) as details:

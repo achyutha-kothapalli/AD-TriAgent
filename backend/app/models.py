@@ -202,6 +202,30 @@ class NarrativeProvenance(ApiModel):
     fallback_reason: str | None = None
 
 
+class ExpertInvestigationBrief(ApiModel):
+    """A bounded specialist task packet prepared from server-authoritative context.
+
+    The packet is deliberately advisory: it can focus a human investigation, but
+    cannot alter routing, establish root cause, or approve a rule.
+    """
+
+    agent_id: Literal[
+        "safety_specialist",
+        "perception_specialist",
+        "prediction_specialist",
+        "planning_specialist",
+        "odd_handover_specialist",
+    ]
+    role: str
+    family: FailureFamily
+    selection_basis: Literal["primary_family", "contributing_factor"]
+    objective: str
+    evidence_focus: list[EvidenceItem] = Field(default_factory=list)
+    investigation_questions: list[str] = Field(default_factory=list)
+    source_ids: list[str] = Field(default_factory=list)
+    decision_boundary: str
+
+
 class TriageResult(ApiModel):
     primary_family: str
     primary_family_label: str
@@ -213,6 +237,7 @@ class TriageResult(ApiModel):
     narrative: str
     narrative_provenance: NarrativeProvenance | None = None
     investigation_guidance: InvestigationGuidance | None = None
+    expert_briefs: list[ExpertInvestigationBrief] = Field(default_factory=list)
 
 
 class ActivityRecord(ApiModel):

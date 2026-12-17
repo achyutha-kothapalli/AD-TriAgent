@@ -28,6 +28,7 @@ from app.services.observability import WorkflowObserver
 from app.services.retrieval import create_investigation_retriever
 from app.services.rules import RuleMiner
 from app.services.telemetry_ingestion import TelemetryIngestionService
+from app.workflows.expert_investigation import ExpertInvestigationGraph
 from app.workflows.triage import TriageWorkflow
 
 
@@ -54,6 +55,7 @@ async def lifespan(app: FastAPI):
         app.state.rules = RuleMiner(app.state.extractor)
         app.state.narrator = TriageNarrator(settings)
         app.state.retriever = create_investigation_retriever(settings)
+        app.state.expert_investigation = ExpertInvestigationGraph()
         app.state.observer = WorkflowObserver(
             settings.runtime_path / "workflow_events.jsonl",
             p95_latency_slo_ms=settings.observability_p95_latency_slo_ms,
@@ -67,6 +69,7 @@ async def lifespan(app: FastAPI):
             app.state.extractor,
             app.state.narrator,
             app.state.retriever,
+            app.state.expert_investigation,
             app.state.observer,
             app.state.mlflow_tracer,
             checkpointer,
