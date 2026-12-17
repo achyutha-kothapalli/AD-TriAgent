@@ -11,10 +11,17 @@ cd ..
 docker compose up --build
 ```
 
-Open `http://localhost:5173`; the API health endpoint is at
-`http://localhost:8000/health`. Docker mounts generated scenarios read-only and
+Open `http://localhost:5173`; liveness is at `http://localhost:8000/health` and
+core readiness is at `http://localhost:8000/ready`. Docker mounts generated scenarios read-only and
 keeps case state, the SQLite LangGraph checkpoint database, telemetry, and the
 quality-gated customer-scenario overlay in the named `triage-runtime` volume.
+
+`/ready` verifies the scenario repository, case repository, and guidance catalog.
+It returns `200 degraded` when the approved local RAG fallback is serving; that is
+still safe to route because deterministic evidence and human review remain
+available. It intentionally does not probe optional LLM or Slack providers, which
+would add cost, leak operational timing, and make a non-decision dependency block
+triage.
 
 ## Optional vector retrieval
 

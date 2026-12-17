@@ -89,7 +89,7 @@ resource "aws_lb_target_group" "backend" {
     healthy_threshold   = 2
     interval            = 30
     matcher             = "200"
-    path                = "/health"
+    path                = "/ready"
     timeout             = 5
     unhealthy_threshold = 3
   }
@@ -139,7 +139,7 @@ resource "aws_lb_listener_rule" "backend_api" {
 
   condition {
     path_pattern {
-      values = ["/api/*", "/health", "/docs*", "/openapi.json"]
+      values = ["/api/*", "/health", "/ready", "/docs*", "/openapi.json"]
     }
   }
 }
@@ -185,7 +185,7 @@ resource "aws_ecs_task_definition" "backend" {
         readOnly      = false
       }]
       healthCheck = {
-        command     = ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+        command     = ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')\""]
         interval    = 30
         timeout     = 5
         retries     = 3

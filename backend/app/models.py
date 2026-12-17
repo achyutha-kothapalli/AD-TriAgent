@@ -271,6 +271,17 @@ class HealthStatus(ApiModel):
     investigation_guidance: str
 
 
+class ReadinessComponent(ApiModel):
+    name: Literal["scenario_repository", "case_repository", "investigation_guidance"]
+    status: Literal["ready", "degraded"]
+    detail: str
+
+
+class ReadinessStatus(ApiModel):
+    status: Literal["ready", "degraded"]
+    components: list[ReadinessComponent]
+
+
 class WorkflowNodeSummary(ApiModel):
     runs: int
     errors: int

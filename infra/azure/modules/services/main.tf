@@ -47,7 +47,7 @@ resource "azurerm_container_app" "backend" {
       readiness_probe {
         transport = "HTTP"
         port      = 8000
-        path      = "/health"
+        path      = "/ready"
       }
     }
 
