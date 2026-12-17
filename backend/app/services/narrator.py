@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 
 from langchain_core.messages import HumanMessage, SystemMessage
+from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError, RateLimitError
 
 from app.config import Settings
 from app.llm import create_chat_model
+from app.services.retry import retry_async
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +20,14 @@ class NarrativeDraft:
     source: str
     model: str | None = None
     fallback_reason: str | None = None
+
+
+def is_transient_llm_error(error: Exception) -> bool:
+    """Retry provider outages/rate limits, never malformed prompts or responses."""
+
+    if isinstance(error, (APIConnectionError, APITimeoutError, RateLimitError, TimeoutError, OSError)):
+        return True
+    return isinstance(error, APIStatusError) and error.status_code >= 500
 
 
 class TriageNarrator:
@@ -41,31 +52,39 @@ class TriageNarrator:
             )
         model = create_chat_model(self.settings)
         try:
-            from openai import APIError
-
             if model is None:
                 return NarrativeDraft(
                     fallback, source="deterministic_fallback", fallback_reason="model_not_configured"
                 )
-            response = await model.ainvoke(
-                [
-                    SystemMessage(
-                        content=(
-                            "You are an autonomous-driving triage assistant. Explain only supplied "
-                            "evidence and retrieved approved document passages. Do not claim certainty, a root cause, "
-                            "or compliance. When a document passage is supplied, cite its exact source ID in square "
-                            "brackets when using it. The deterministic route and human approval boundary "
-                            "cannot be changed. Request human review."
-                        )
-                    ),
-                    HumanMessage(
-                        content=(
-                            f"Case: {scenario_title}\nTriage: {triage}\n"
-                            "Give a concise evidence-first explanation and, if sources are supplied, "
-                            "two investigation directions grounded in those sources."
-                        )
-                    ),
-                ]
+            messages = [
+                SystemMessage(
+                    content=(
+                        "You are an autonomous-driving triage assistant. Explain only supplied "
+                        "evidence and retrieved approved document passages. Do not claim certainty, a root cause, "
+                        "or compliance. When a document passage is supplied, cite its exact source ID in square "
+                        "brackets when using it. The deterministic route and human approval boundary "
+                        "cannot be changed. Request human review."
+                    )
+                ),
+                HumanMessage(
+                    content=(
+                        f"Case: {scenario_title}\nTriage: {triage}\n"
+                        "Give a concise evidence-first explanation and, if sources are supplied, "
+                        "two investigation directions grounded in those sources."
+                    )
+                ),
+            ]
+
+            async def invoke_model():
+                return await asyncio.wait_for(
+                    model.ainvoke(messages), timeout=self.settings.llm_timeout_seconds
+                )
+
+            response = await retry_async(
+                invoke_model,
+                max_attempts=self.settings.llm_max_attempts,
+                base_delay_ms=self.settings.outbound_retry_base_delay_ms,
+                is_retryable=is_transient_llm_error,
             )
             if response.content:
                 return NarrativeDraft(
@@ -76,7 +95,7 @@ class TriageNarrator:
             return NarrativeDraft(
                 fallback, source="deterministic_fallback", fallback_reason="empty_model_response"
             )
-        except (APIError, OSError, ValueError) as error:
+        except (APIError, TimeoutError, OSError, ValueError) as error:
             logger.info("LLM narrative fallback: %s", error)
             return NarrativeDraft(
                 fallback,

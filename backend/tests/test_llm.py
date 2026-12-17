@@ -31,4 +31,5 @@ def test_chat_model_uses_the_langchain_openai_adapter() -> None:
     assert model is not None
     assert model.model_name == "test-model"
     assert model.temperature == 0.2
+    assert model.max_retries == 0
     assert str(model.openai_api_base) == "https://llm.example.test/v1"

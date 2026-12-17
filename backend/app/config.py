@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_base_url: str | None = None
     llm_enabled: bool = True
+    llm_timeout_seconds: float = Field(default=12.0, gt=0, le=120)
+    llm_max_attempts: int = Field(default=2, ge=1, le=5)
+    outbound_retry_base_delay_ms: int = Field(default=200, ge=0, le=10_000)
     rag_enabled: bool = True
     rag_top_k: int = 3
     rag_corpus_path: str = "backend/app/knowledge/documents/manifest.json"
@@ -56,6 +59,8 @@ class Settings(BaseSettings):
     observability_p95_latency_slo_ms: float = Field(default=2000.0, gt=0)
     observability_error_rate_slo: float = Field(default=0.05, ge=0, le=1)
     slack_webhook_url: str | None = None
+    slack_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+    slack_max_attempts: int = Field(default=2, ge=1, le=5)
 
     @model_validator(mode="after")
     def require_oidc_configuration(self) -> Settings:
