@@ -71,7 +71,8 @@ boundary was preserved, and usefulness of investigation directions. It accepts a
 versioned candidate manifest containing the narrative, the deterministic evidence,
 approved retrieved passages, and optional blinded human scores. It reports a
 content hash, average judge scores, per-candidate constrained flags, mean absolute
-error, and exact agreement against human labels.
+error, exact agreement against human labels, and Wilson 95% confidence intervals
+for agreement.
 
 ```powershell
 cd backend
@@ -80,12 +81,35 @@ uv run --python 3.12 python -m app.narrative_evaluation `
   --output ../data/runtime/evaluations/narrative-v1.json
 ```
 
+### Optional calibrated quality gate
+
+A versioned policy can make the offline explanation-quality decision reproducible:
+
+```powershell
+uv run --python 3.12 python -m app.narrative_evaluation `
+  --input ../data/evaluations/narrative-candidates-v1.json `
+  --policy app/knowledge/benchmarks/narrative-quality-policy-v1.json `
+  --require-quality-gate `
+  --output ../data/runtime/evaluations/narrative-v1.json
+```
+
+The report includes `passed`, `failed`, or `not_evaluable`. `not_evaluable` is
+returned when the policy's minimum reviewed sample size has not been met; it is not
+silently treated as a pass. With `--require-quality-gate`, the command writes its
+report and then exits nonzero unless the policy passes, making it usable in a
+prompt/model-change pipeline. The bundled policy requires 30 human-labeled
+candidates and is an example operating policy, not evidence that the POC has met
+that bar or that a vehicle system is safe to release.
+
 It requires server-side `LLM_API_KEY` and `LLM_MODEL`, but it does not require
 `LLM_ENABLED=true`: production triage may keep narrative generation disabled while
 an approved offline evaluation operator runs this benchmark. Do not submit real
 vehicle data, personal data, or unapproved passages to an external model. The
 module is not imported by FastAPI or the LangGraph workflow and cannot influence
 routing, root-cause findings, rule mining, approval, or case status.
+The quality gate governs only whether an LLM explanation configuration has enough
+human-calibrated evaluation evidence; it is never a vehicle, safety, compliance,
+or operational release gate.
 
 ## Retrieval benchmark
 
