@@ -1,9 +1,13 @@
-from fastapi import APIRouter, Request
+from typing import Annotated
 
-from app.api.dependencies import service
-from app.models import HealthStatus
+from fastapi import APIRouter, Depends, Request
+
+from app.api.dependencies import require_permission, service
+from app.models import HealthStatus, Principal
 
 router = APIRouter(tags=["system"])
+AuditReadPrincipal = Annotated[Principal, Depends(require_permission("audit:read"))]
+CaseReadPrincipal = Annotated[Principal, Depends(require_permission("case:read"))]
 
 
 @router.get("/health", response_model=HealthStatus)
@@ -18,12 +22,16 @@ async def health(request: Request) -> HealthStatus:
 
 
 @router.get("/api/observability/summary")
-async def observability_summary(request: Request) -> dict:
+async def observability_summary(
+    request: Request, _: AuditReadPrincipal
+) -> dict:
     return service(request, "observer").summary()
 
 
 @router.get("/api/investigation-sources")
-async def investigation_sources(request: Request) -> dict:
+async def investigation_sources(
+    request: Request, _: CaseReadPrincipal
+) -> dict:
     """Expose corpus provenance without hidden prompt context or credentials."""
 
     return service(request, "retriever").catalog()

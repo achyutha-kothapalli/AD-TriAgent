@@ -61,6 +61,36 @@ variable "qdrant_url" {
   sensitive = true
 }
 
+variable "auth_mode" {
+  type    = string
+  default = "disabled"
+}
+
+variable "auth_issuer" {
+  type    = string
+  default = ""
+}
+
+variable "auth_audience" {
+  type    = string
+  default = ""
+}
+
+variable "auth_jwks_url" {
+  type    = string
+  default = ""
+}
+
+variable "auth_roles_claim" {
+  type    = string
+  default = "roles"
+}
+
+variable "auth_name_claim" {
+  type    = string
+  default = "name"
+}
+
 variable "cors_origins" {
   type    = list(string)
   default = []

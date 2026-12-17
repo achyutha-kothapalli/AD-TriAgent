@@ -62,8 +62,10 @@ scheme. This prevents an accidental fallback to an unpinned or unavailable drive
 5. Monitor connection failures, migration status, row growth, and backup/restore
    drills. Roll back application code before a destructive schema downgrade.
 
-The first migration only adds `triage_cases`; downgrading it removes all stored
-case documents. Do not run the downgrade on a database containing cases to retain.
+The first migration adds `triage_cases`; migration `20261217_01` adds the
+identity-bound `triage_audit_events` table. Downgrading either removes retained
+operational evidence. Do not run a downgrade on a database containing cases or
+audit events to retain.
 
 ## Current scaling boundary
 

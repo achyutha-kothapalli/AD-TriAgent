@@ -13,6 +13,12 @@ locals {
     CORS_ORIGINS             = join(",", var.cors_origins)
     DATA_DIR                 = "data/generated"
     RUNTIME_DIR              = "data/runtime"
+    AUTH_MODE                = var.auth_mode
+    AUTH_ISSUER              = var.auth_issuer
+    AUTH_AUDIENCE            = var.auth_audience
+    AUTH_JWKS_URL            = var.auth_jwks_url
+    AUTH_ROLES_CLAIM         = var.auth_roles_claim
+    AUTH_NAME_CLAIM          = var.auth_name_claim
     GRAPH_BACKEND            = var.graph_backend
     RAG_ENABLED              = "true"
     RAG_BACKEND              = var.rag_backend
@@ -33,6 +39,16 @@ resource "terraform_data" "current_runtime_guardrails" {
     precondition {
       condition     = var.backend_replicas == 1
       error_message = "The current app persists cases and LangGraph checkpoints locally; deploy exactly one backend replica until PostgreSQL persistence is merged."
+    }
+
+    precondition {
+      condition     = var.environment != "prod" || var.auth_mode == "oidc"
+      error_message = "Production reference deployments require AUTH_MODE=oidc. Do not expose the local disabled-auth demo publicly."
+    }
+
+    precondition {
+      condition     = var.auth_mode != "oidc" || (var.auth_issuer != "" && var.auth_audience != "" && var.auth_jwks_url != "")
+      error_message = "OIDC deployments require auth_issuer, auth_audience, and auth_jwks_url."
     }
 
     precondition {

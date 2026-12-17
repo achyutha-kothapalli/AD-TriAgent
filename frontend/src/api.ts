@@ -1,12 +1,21 @@
-import type { Case, Rule, Scenario, ScenarioSummary } from "./types";
+import type { Case, Principal, Rule, Scenario, ScenarioSummary } from "./types";
 
 // In development Vite proxies /api to FastAPI. In a deployed build, set
 // VITE_API_URL when the API is hosted on a different origin.
 const API_URL = import.meta.env.VITE_API_URL || "";
+let accessToken: string | undefined;
+
+export function setAccessToken(token: string | undefined): void {
+  accessToken = token;
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(options?.headers || {}),
+    },
     ...options,
   });
   if (!response.ok) {
@@ -19,6 +28,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export type ReviewAction = "approve" | "request_more_evidence" | "reject";
 
 export const triageApi = {
+  me: () => request<Principal>("/api/auth/me"),
   listScenarios: () => request<ScenarioSummary[]>("/api/scenarios"),
   getScenario: (scenarioId: string) => request<Scenario>(`/api/scenarios/${scenarioId}`),
   runTriage: (scenarioId: string) => request<Case>(`/api/scenarios/${scenarioId}/triage`, { method: "POST" }),
