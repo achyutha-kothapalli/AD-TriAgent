@@ -81,6 +81,44 @@ variable "checkpoint_backend" {
   }
 }
 
+variable "llm_config" {
+  description = "Non-secret LLM provider configuration. Credentials must use cloud secret references."
+  type = object({
+    enabled           = bool
+    provider          = string
+    model             = string
+    base_url          = string
+    azure_endpoint    = string
+    azure_deployment  = string
+    azure_api_version = string
+  })
+  default = {
+    enabled           = false
+    provider          = "openai"
+    model             = ""
+    base_url          = ""
+    azure_endpoint    = ""
+    azure_deployment  = ""
+    azure_api_version = ""
+  }
+  validation {
+    condition     = contains(["openai", "openai_compatible", "azure_openai"], var.llm_config.provider)
+    error_message = "llm_config.provider must be openai, openai_compatible, or azure_openai."
+  }
+  validation {
+    condition = !var.llm_config.enabled || (
+      var.llm_config.model != "" && (
+        (var.llm_config.provider == "openai" && var.llm_config.base_url == "") ||
+        (var.llm_config.provider == "openai_compatible" && var.llm_config.base_url != "") ||
+        (var.llm_config.provider == "azure_openai" && var.llm_config.base_url == "" &&
+          var.llm_config.azure_endpoint != "" && var.llm_config.azure_deployment != "" &&
+        var.llm_config.azure_api_version != "")
+      )
+    )
+    error_message = "Enabled LLM requires a model and valid provider-specific endpoint settings."
+  }
+}
+
 variable "rag_backend" {
   description = "Investigation-guidance retrieval backend."
   type        = string

@@ -74,9 +74,12 @@ class WorkflowObserver:
                 if type(event["details"].get("retrieved_sources")) is int
                 and 0 <= event["details"]["retrieved_sources"] <= 100
                 else None,
-                "narrative_source": event["details"].get("narrative_source")
-                if event["details"].get("narrative_source") in {"llm", "fallback"}
-                else None,
+                "narrative_source": {
+                    "llm": "llm",
+                    "llm_with_retrieval": "llm",
+                    "deterministic_fallback": "fallback",
+                    "deterministic_retrieval_fallback": "fallback",
+                }.get(event["details"].get("narrative_source")),
                 "guidance_degraded": bool(event["details"].get("guidance_degradation_reason")),
             }
             try:

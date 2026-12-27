@@ -25,7 +25,13 @@ locals {
     RAG_ENABLED                     = "true"
     RAG_BACKEND                     = var.rag_backend
     RAG_TOP_K                       = "3"
-    LLM_ENABLED                     = "false"
+    LLM_ENABLED                     = tostring(var.llm_config.enabled)
+    LLM_PROVIDER                    = var.llm_config.provider
+    LLM_MODEL                       = var.llm_config.model
+    LLM_BASE_URL                    = var.llm_config.base_url
+    AZURE_OPENAI_ENDPOINT           = var.llm_config.azure_endpoint
+    AZURE_OPENAI_DEPLOYMENT         = var.llm_config.azure_deployment
+    AZURE_OPENAI_API_VERSION        = var.llm_config.azure_api_version
     MLFLOW_ENABLED                  = "false"
     MLFLOW_LANGCHAIN_AUTOLOG        = "false"
     OBSERVABILITY_STDOUT_ENABLED    = "true"
