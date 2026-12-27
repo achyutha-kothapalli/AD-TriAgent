@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from app.api.dependencies import require_permission, service
 from app.models import (
     HealthStatus,
+    LivenessStatus,
     ObservabilitySummary,
     Principal,
     ReadinessComponent,
@@ -14,6 +15,13 @@ from app.models import (
 router = APIRouter(tags=["system"])
 AuditReadPrincipal = Annotated[Principal, Depends(require_permission("audit:read"))]
 CaseReadPrincipal = Annotated[Principal, Depends(require_permission("case:read"))]
+
+
+@router.get("/live", response_model=LivenessStatus)
+async def liveness() -> LivenessStatus:
+    """Check only whether the process can respond; do not query dependencies."""
+
+    return LivenessStatus()
 
 
 @router.get("/health", response_model=HealthStatus)

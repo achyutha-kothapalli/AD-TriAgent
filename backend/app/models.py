@@ -314,6 +314,10 @@ class CommentSubmission(ApiModel):
     rule: RuleRecord
 
 
+class LivenessStatus(ApiModel):
+    status: Literal["ok"] = "ok"
+
+
 class HealthStatus(ApiModel):
     status: Literal["ok"]
     scenario_count: int
