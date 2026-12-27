@@ -27,6 +27,7 @@ locals {
     LLM_ENABLED                     = "false"
     MLFLOW_ENABLED                  = "false"
     MLFLOW_LANGCHAIN_AUTOLOG        = "false"
+    OBSERVABILITY_STDOUT_ENABLED    = "true"
   }
 }
 

@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     mlflow_langchain_autolog: bool = False
     observability_p95_latency_slo_ms: float = Field(default=2000.0, gt=0)
     observability_error_rate_slo: float = Field(default=0.05, ge=0, le=1)
+    observability_stdout_enabled: bool = False
     slack_webhook_url: str | None = None
     slack_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
     slack_max_attempts: int = Field(default=2, ge=1, le=5)

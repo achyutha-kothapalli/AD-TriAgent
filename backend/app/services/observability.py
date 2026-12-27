@@ -30,10 +30,12 @@ class WorkflowObserver:
         *,
         p95_latency_slo_ms: float = 2000.0,
         error_rate_slo: float = 0.05,
+        stdout_enabled: bool = False,
     ) -> None:
         self.path = path
         self.p95_latency_slo_ms = p95_latency_slo_ms
         self.error_rate_slo = error_rate_slo
+        self.stdout_enabled = stdout_enabled
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def record(
@@ -58,6 +60,29 @@ class WorkflowObserver:
         }
         with self.path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(event) + "\n")
+        if self.stdout_enabled:
+            # Only bounded, non-identifying attributes reach the cloud log sink.
+            # Local case identifiers and free-form details remain out of stdout.
+            cloud_event = {
+                "event_type": "triage_workflow_node",
+                "schema_version": event["schema_version"],
+                "at": event["at"],
+                "node": node,
+                "outcome": outcome,
+                "duration_ms": event["duration_ms"],
+                "retrieved_sources": event["details"].get("retrieved_sources")
+                if type(event["details"].get("retrieved_sources")) is int
+                and 0 <= event["details"]["retrieved_sources"] <= 100
+                else None,
+                "narrative_source": event["details"].get("narrative_source")
+                if event["details"].get("narrative_source") in {"llm", "fallback"}
+                else None,
+                "guidance_degraded": bool(event["details"].get("guidance_degradation_reason")),
+            }
+            try:
+                print(json.dumps(cloud_event), flush=True)
+            except OSError:
+                pass
 
     def summary(self) -> ObservabilitySummary:
         """Return aggregate metrics even if a previous process left a partial line."""
