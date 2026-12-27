@@ -123,3 +123,45 @@ def test_azure_overlay_uses_retained_disk_and_no_public_service(overlay: str) ->
         assert pod["serviceAccountName"] == "triagent-backend-azure"
         assert backend["spec"]["template"]["metadata"]["labels"]["azure.workload.identity/use"] == "true"
         assert pod["containers"][0]["env"][0]["valueFrom"]["secretKeyRef"]["name"] == "triagent-external-model"
+
+
+@pytest.mark.skipif(KUBECTL is None, reason="kubectl required to render Kustomize manifests")
+@pytest.mark.parametrize("overlay", ["aws-postgres", "azure-postgres"])
+def test_postgres_overlays_reference_secrets_and_preserve_single_writer(overlay: str) -> None:
+    resources = render_overlay(overlay)
+    objects = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+    config = objects[("ConfigMap", "triagent-backend-config")]["data"]
+    assert config["CASE_STORE_BACKEND"] == config["CHECKPOINT_BACKEND"] == "postgresql"
+    backend = objects[("Deployment", "triagent-backend")]
+    assert backend["spec"]["replicas"] == 1
+    assert backend["spec"]["strategy"]["type"] == "Recreate"
+    env = backend["spec"]["template"]["spec"]["containers"][0]["env"]
+    refs = {item["name"]: item["valueFrom"]["secretKeyRef"] for item in env}
+    for name in ("DATABASE_URL", "CHECKPOINT_DATABASE_URL"):
+        assert refs[name] == {"name": "triagent-runtime-databases", "key": name}
+    assert not any(item["kind"] in {"Secret", "Job"} for item in resources)
+
+
+@pytest.mark.parametrize(
+    ("filename", "secret_name", "secret_key"),
+    [
+        ("case-migration.yaml", "triagent-case-migration", "DATABASE_URL"),
+        ("checkpoint-setup.yaml", "triagent-checkpoint-migration", "CHECKPOINT_DATABASE_URL"),
+    ],
+)
+def test_database_jobs_are_operator_run_and_use_secret_references(
+    filename: str, secret_name: str, secret_key: str
+) -> None:
+    job = yaml.safe_load((ROOT / "kubernetes" / "jobs" / filename).read_text())
+    assert job["kind"] == "Job"
+    assert job["metadata"]["generateName"].startswith("triagent-")
+    assert job["spec"]["backoffLimit"] == 0
+    pod = job["spec"]["template"]["spec"]
+    assert pod["restartPolicy"] == "Never"
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    container = pod["containers"][0]
+    assert container["image"].startswith("example.invalid/")
+    assert container["securityContext"]["readOnlyRootFilesystem"] is True
+    secret = next(item for item in container["env"] if item["name"] == secret_key)
+    assert secret["valueFrom"]["secretKeyRef"] == {"name": secret_name, "key": secret_key}

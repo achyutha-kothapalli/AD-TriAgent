@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: triagent-backend-config
+data:
+  CASE_STORE_BACKEND: postgresql
+  CHECKPOINT_BACKEND: postgresql

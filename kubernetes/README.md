@@ -11,8 +11,12 @@ kubernetes/
   overlays/local/   local kind/Kustomize configuration
   overlays/aws/     EKS application overlay and encrypted EBS StorageClass
   overlays/aws-secrets/  optional EKS CSI / Secrets Manager example
+  overlays/aws-postgres/ optional EKS PostgreSQL settings
   overlays/azure/   AKS application overlay and Azure Disk StorageClass
   overlays/azure-secrets/  optional AKS CSI / Key Vault example
+  overlays/azure-postgres/ optional AKS PostgreSQL settings
+  components/postgres/ shared PostgreSQL configuration and Secret references
+  jobs/             manually started schema migration and checkpoint setup
 ```
 
 The frontend Nginx container serves the UI and proxies `/api/` to the backend,
@@ -46,3 +50,6 @@ it does not provision one.
 For Azure prerequisites, workload identity, Key Vault and deployment steps, see
 the [AKS overlay guide](../docs/kubernetes-azure.md). It likewise targets an
 existing cluster and does not create one.
+
+For optional PostgreSQL settings, separate migration identities, manual Jobs and
+release precautions, see the [Kubernetes operations guide](../docs/kubernetes-operations.md).
