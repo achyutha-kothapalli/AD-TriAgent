@@ -11,7 +11,8 @@ cd ..
 docker compose up --build
 ```
 
-Open `http://localhost:5173`; liveness is at `http://localhost:8000/health` and
+Open `http://localhost:5173`; dependency-free liveness is at
+`http://localhost:8000/live`, informational health is at `http://localhost:8000/health`, and
 core readiness is at `http://localhost:8000/ready`. Docker mounts generated scenarios read-only and
 keeps case state, the SQLite LangGraph checkpoint database, telemetry, and the
 quality-gated customer-scenario overlay in the named `triage-runtime` volume.

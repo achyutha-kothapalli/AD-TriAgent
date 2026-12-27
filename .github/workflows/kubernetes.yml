@@ -1,0 +1,67 @@
+name: Kubernetes deployment checks
+
+on:
+  push:
+    branches: [main, develop, production]
+  pull_request:
+    branches: [main, develop, production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-smoke:
+    name: Local Kubernetes smoke and recovery
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+      - name: Validate rendered manifests
+        working-directory: backend
+        run: |
+          uv sync --frozen --extra dev
+          uv run pytest tests/test_kubernetes_manifests.py
+      - name: Create isolated kind cluster
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: triagent-ci
+          node_image: kindest/node:v1.31.0
+      - name: Build and load application images
+        run: |
+          docker build -f backend/Dockerfile -t triagent-backend:local .
+          docker build -f frontend/Dockerfile --build-arg VITE_API_URL= -t triagent-frontend:local .
+          kind load docker-image triagent-backend:local triagent-frontend:local --name triagent-ci
+      - name: Deploy and seed the isolated CI fixture
+        run: |
+          kubectl apply -k kubernetes/overlays/local
+          kubectl -n triagent rollout status deployment/triagent-frontend --timeout=180s
+          for attempt in $(seq 1 60); do
+            if kubectl -n triagent exec deployment/triagent-backend -c backend -- mkdir -p /app/data/generated; then
+              break
+            fi
+            sleep 5
+          done
+          pod=$(kubectl -n triagent get pods -l app.kubernetes.io/name=triagent-backend -o jsonpath='{.items[0].metadata.name}')
+          kubectl -n triagent cp backend/tests/fixtures/kubernetes/scenario-smoke.json "$pod:/app/data/generated/scenario-smoke.json" -c backend
+          kubectl -n triagent cp backend/tests/fixtures/kubernetes/index.json "$pod:/app/data/generated/index.json" -c backend
+          kubectl -n triagent rollout status deployment/triagent-backend --timeout=180s
+      - name: Verify same-origin triage and restart persistence
+        run: |
+          kubectl -n triagent port-forward service/triagent-frontend 18080:80 > /tmp/triagent-port-forward.log 2>&1 &
+          forward_pid=$!
+          trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/api/scenarios > /tmp/scenarios.json; then break; fi
+            sleep 2
+          done
+          python -c 'import json; data=json.load(open("/tmp/scenarios.json")); assert any(item["id"] == "scenario-smoke" for item in data)'
+          curl --fail --silent -X POST http://127.0.0.1:18080/api/scenarios/scenario-smoke/triage > /tmp/case.json
+          python -c 'import json; case=json.load(open("/tmp/case.json")); assert case["human_review"]["status"] == "pending"; assert case["workflow"]["state"] == "awaiting_human_review"'
+          kubectl -n triagent rollout restart deployment/triagent-backend
+          kubectl -n triagent rollout status deployment/triagent-backend --timeout=180s
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent http://127.0.0.1:18080/api/cases/case-scenario-smoke > /tmp/restored.json
+          python -c 'import json; case=json.load(open("/tmp/restored.json")); assert case["human_review"]["status"] == "pending"'
