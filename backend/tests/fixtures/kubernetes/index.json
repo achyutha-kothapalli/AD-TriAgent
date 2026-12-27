@@ -1,0 +1,3 @@
+[
+  {"id": "scenario-smoke", "title": "CI-only synthetic API fixture", "source": "kubernetes_ci_fixture", "event_frame": 0, "metadata": {}}
+]

@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triagent-backend
+  labels:
+    app.kubernetes.io/name: triagent-backend
+    app.kubernetes.io/part-of: ad-triagent
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: triagent-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: triagent-backend
+        app.kubernetes.io/part-of: ad-triagent
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: triagent-backend:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: triagent-backend-config
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet:
+              path: /live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+          readinessProbe:
+            exec:
+              command:
+                - /app/backend/.venv/bin/python
+                - -m
+                - app.scenarios.readiness
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: application-data
+              mountPath: /app/data
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: application-data
+          persistentVolumeClaim:
+            claimName: triagent-data
+        - name: temporary
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: triagent-backend
+  labels:
+    app.kubernetes.io/name: triagent-backend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: triagent-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
