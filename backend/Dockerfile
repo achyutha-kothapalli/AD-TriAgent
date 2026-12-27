@@ -4,8 +4,9 @@ ARG APP_USER=triagent
 ARG APP_UID=10001
 ARG APP_GID=10001
 
+# MetaDrive is installed from its pinned Git revision during uv sync.
 RUN apt-get update \
-    && apt-get install --no-install-recommends -y gosu \
+    && apt-get install --no-install-recommends -y ca-certificates git gosu \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid "${APP_GID}" "${APP_USER}" \
     && useradd --system --uid "${APP_UID}" --gid "${APP_GID}" --home-dir /app --no-create-home "${APP_USER}"

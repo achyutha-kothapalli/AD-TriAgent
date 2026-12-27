@@ -10,22 +10,23 @@ locals {
     var.tags,
   )
   backend_environment = {
-    CORS_ORIGINS             = join(",", var.cors_origins)
-    DATA_DIR                 = "data/generated"
-    RUNTIME_DIR              = "data/runtime"
-    AUTH_MODE                = var.auth_mode
-    AUTH_ISSUER              = var.auth_issuer
-    AUTH_AUDIENCE            = var.auth_audience
-    AUTH_JWKS_URL            = var.auth_jwks_url
-    AUTH_ROLES_CLAIM         = var.auth_roles_claim
-    AUTH_NAME_CLAIM          = var.auth_name_claim
-    GRAPH_BACKEND            = var.graph_backend
-    RAG_ENABLED              = "true"
-    RAG_BACKEND              = var.rag_backend
-    RAG_TOP_K                = "3"
-    LLM_ENABLED              = "false"
-    MLFLOW_ENABLED           = "false"
-    MLFLOW_LANGCHAIN_AUTOLOG = "false"
+    CORS_ORIGINS                    = join(",", var.cors_origins)
+    DATA_DIR                        = "data/generated"
+    RUNTIME_DIR                     = "data/runtime"
+    TRIAGE_MANAGE_RUNTIME_OWNERSHIP = "false"
+    AUTH_MODE                       = var.auth_mode
+    AUTH_ISSUER                     = var.auth_issuer
+    AUTH_AUDIENCE                   = var.auth_audience
+    AUTH_JWKS_URL                   = var.auth_jwks_url
+    AUTH_ROLES_CLAIM                = var.auth_roles_claim
+    AUTH_NAME_CLAIM                 = var.auth_name_claim
+    GRAPH_BACKEND                   = var.graph_backend
+    RAG_ENABLED                     = "true"
+    RAG_BACKEND                     = var.rag_backend
+    RAG_TOP_K                       = "3"
+    LLM_ENABLED                     = "false"
+    MLFLOW_ENABLED                  = "false"
+    MLFLOW_LANGCHAIN_AUTOLOG        = "false"
   }
 }
 
@@ -38,7 +39,7 @@ resource "terraform_data" "current_runtime_guardrails" {
   lifecycle {
     precondition {
       condition     = var.backend_replicas == 1
-      error_message = "The current app persists cases and LangGraph checkpoints locally; deploy exactly one backend replica until PostgreSQL persistence is merged."
+      error_message = "The workflow and embedded graph require exactly one backend replica; PostgreSQL case storage alone does not remove this limit."
     }
 
     precondition {
