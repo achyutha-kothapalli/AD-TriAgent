@@ -60,6 +60,7 @@ async def lifespan(app: FastAPI):
             settings.runtime_path / "workflow_events.jsonl",
             p95_latency_slo_ms=settings.observability_p95_latency_slo_ms,
             error_rate_slo=settings.observability_error_rate_slo,
+            stdout_enabled=settings.observability_stdout_enabled,
         )
         app.state.mlflow_tracer = MLflowTracer(settings)
         app.state.triage_workflow = TriageWorkflow(

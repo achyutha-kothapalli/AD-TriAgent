@@ -64,3 +64,30 @@ def test_observer_returns_empty_summary_when_no_events_exist(tmp_path) -> None:
     assert summary.invalid_events == 0
     assert summary.nodes == {}
     assert summary.slo_alerts == []
+
+
+def test_cloud_events_omit_case_content_and_freeform_fields(tmp_path, capsys) -> None:
+    observer = WorkflowObserver(tmp_path / "events.jsonl", stdout_enabled=True)
+    observer.record(
+        scenario_id="sensitive-case-id",
+        node="draft_explanation",
+        outcome="ok",
+        duration_ms=12,
+        details={
+            "narrative_source": "sensitive-content",
+            "guidance_degradation_reason": "private-error-text",
+            "retrieved_sources": "private-count",
+            "raw_telemetry": "private-telemetry",
+        },
+    )
+
+    output = capsys.readouterr().out
+    event = json.loads(output)
+    assert event["event_type"] == "triage_workflow_node"
+    assert event["guidance_degraded"] is True
+    assert event["narrative_source"] is None
+    assert event["retrieved_sources"] is None
+    for sensitive in (
+        "sensitive-case-id", "sensitive-content", "private-error-text", "private-count", "private-telemetry"
+    ):
+        assert sensitive not in output

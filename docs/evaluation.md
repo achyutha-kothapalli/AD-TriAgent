@@ -141,3 +141,39 @@ This is deliberately a POC-scale observability layer. A production deployment
 would export approved event fields to an approved telemetry service, apply
 retention/access controls for vehicle data, define SLO thresholds, and alert on
 breaches.
+
+## Cloud log events
+
+The cloud workload contract sets `OBSERVABILITY_STDOUT_ENABLED=true`. Each
+workflow node emits an additional JSON line to container stdout with node,
+outcome, duration, retrieved-source count, narrative source and a retrieval
+degradation flag. It omits scenario IDs, raw telemetry, prompts, model output,
+comments, and error messages. Local JSONL recording and its summary remain
+separate. Set the option to `false` to disable cloud log events.
+
+Container Apps can forward console output to its configured Log Analytics
+workspace; ECS forwards container stdout to its CloudWatch log group. Confirm the
+actual table, stream and field names in the deployed environment. Example KQL
+for a workspace using the legacy Container Apps console table:
+
+```kusto
+ContainerAppConsoleLogs_CL
+| extend event = parse_json(Log_s)
+| where event.event_type == "triage_workflow_node"
+| summarize runs=count(), errors=countif(event.outcome == "error"),
+    p95_ms=percentile(todouble(event.duration_ms), 95) by bin(TimeGenerated, 5m), tostring(event.node)
+```
+
+Example CloudWatch Logs Insights query against the backend log group:
+
+```text
+fields @timestamp, node, outcome, duration_ms, guidance_degraded
+| filter event_type = "triage_workflow_node"
+| stats count(*) as runs, pct(duration_ms, 95) as p95_ms by bin(5m), node, outcome
+```
+
+These are investigation examples, not deployed dashboards or alert policies.
+Validate field extraction in the actual account, set retention and access limits,
+choose minimum sample counts and time windows, and add provider-specific alerts
+before relying on them operationally. No model token or cost metric is currently
+emitted; do not infer model spend from narrative counts.
