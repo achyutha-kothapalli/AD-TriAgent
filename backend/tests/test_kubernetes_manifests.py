@@ -41,15 +41,19 @@ def test_ci_fixture_can_triage_without_external_services(tmp_path, monkeypatch) 
         get_settings.cache_clear()
 
 
-@pytest.mark.skipif(KUBECTL is None, reason="kubectl required to render Kustomize manifests")
-def test_local_kustomize_keeps_backend_single_writer_and_private() -> None:
+def render_overlay(name: str) -> list[dict]:
     result = subprocess.run(
-        [KUBECTL, "kustomize", str(ROOT / "kubernetes" / "overlays" / "local")],
+        [KUBECTL, "kustomize", str(ROOT / "kubernetes" / "overlays" / name)],
         check=True,
         capture_output=True,
         text=True,
     )
-    resources = [resource for resource in yaml.safe_load_all(result.stdout) if resource]
+    return [resource for resource in yaml.safe_load_all(result.stdout) if resource]
+
+
+@pytest.mark.skipif(KUBECTL is None, reason="kubectl required to render Kustomize manifests")
+def test_local_kustomize_keeps_backend_single_writer_and_private() -> None:
+    resources = render_overlay("local")
     objects = {(item["kind"], item["metadata"]["name"]): item for item in resources}
 
     backend = objects[("Deployment", "triagent-backend")]
@@ -72,3 +76,26 @@ def test_local_kustomize_keeps_backend_single_writer_and_private() -> None:
     config = objects[("ConfigMap", "triagent-backend-config")]["data"]
     assert config["AUTH_MODE"] == "disabled"  # Local, synthetic-only demo.
     assert config["LLM_ENABLED"] == "false"
+
+
+@pytest.mark.skipif(KUBECTL is None, reason="kubectl required to render Kustomize manifests")
+@pytest.mark.parametrize("overlay", ["aws", "aws-secrets"])
+def test_aws_overlay_uses_encrypted_retained_storage_and_no_public_service(overlay: str) -> None:
+    resources = render_overlay(overlay)
+    objects = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+    backend = objects[("Deployment", "triagent-backend")]
+    assert backend["spec"]["replicas"] == 1
+    assert backend["spec"]["strategy"]["type"] == "Recreate"
+    storage = objects[("StorageClass", "triagent-ebs-gp3")]
+    assert storage["provisioner"] == "ebs.csi.aws.com"
+    assert storage["parameters"]["encrypted"] == "true"
+    assert storage["reclaimPolicy"] == "Retain"
+    assert objects[("PersistentVolumeClaim", "triagent-data")]["spec"]["storageClassName"] == "triagent-ebs-gp3"
+    assert ("NetworkPolicy", "triagent-backend-ingress") in objects
+    assert all(item["spec"]["type"] == "ClusterIP" for item in resources if item["kind"] == "Service")
+    assert not any(item["kind"] in {"Ingress", "HorizontalPodAutoscaler"} for item in resources)
+    if overlay == "aws-secrets":
+        assert objects[("SecretProviderClass", "triagent-aws-secrets")]["spec"]["provider"] == "aws"
+        pod = backend["spec"]["template"]["spec"]
+        assert pod["serviceAccountName"] == "triagent-backend-aws"
+        assert pod["containers"][0]["env"][0]["valueFrom"]["secretKeyRef"]["name"] == "triagent-external-model"
