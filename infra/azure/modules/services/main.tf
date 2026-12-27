@@ -143,7 +143,13 @@ resource "azurerm_container_app_job" "seed_corpus" {
       image   = var.backend_image
       cpu     = 0.5
       memory  = "1Gi"
-      command = ["uv", "run", "--no-sync", "python", "-m", "app.scenarios.generate", "--count", "30", "--output", "/app/data/generated"]
+      command = ["triagent-entrypoint"]
+      args    = ["/app/backend/.venv/bin/python", "-m", "app.scenarios.generate", "--count", "30", "--output", "/app/data/generated"]
+
+      env {
+        name  = "TRIAGE_MANAGE_RUNTIME_OWNERSHIP"
+        value = "false"
+      }
 
       volume_mounts {
         name = "application-data"
