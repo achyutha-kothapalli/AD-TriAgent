@@ -11,7 +11,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from app.api import audit, auth, cases, health, ingestion, rules, scenarios
 from app.collaboration.dispatcher import SlackNotifier
@@ -21,6 +20,7 @@ from app.scenarios.repository import ScenarioRepository
 from app.services.audit_factory import create_audit_repository
 from app.services.authorization import Authorizer
 from app.services.case_store_factory import create_case_store
+from app.services.checkpoints import checkpoint_store
 from app.services.evidence import EvidenceExtractor
 from app.services.mlflow_tracing import MLflowTracer
 from app.services.narrator import TriageNarrator
@@ -36,9 +36,7 @@ from app.workflows.triage import TriageWorkflow
 async def lifespan(app: FastAPI):
     settings = get_settings()
     settings.runtime_path.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = settings.runtime_path / "langgraph_checkpoints.sqlite"
-    async with AsyncSqliteSaver.from_conn_string(str(checkpoint_path)) as checkpointer:
-        await checkpointer.setup()
+    async with checkpoint_store(settings) as checkpointer:
         app.state.scenarios = ScenarioRepository(
             settings.scenario_path,
             writable_directory=settings.ingested_scenario_path,

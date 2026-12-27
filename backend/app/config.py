@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     ingested_scenario_dir: str = "data/runtime/ingested_scenarios"
     case_store_backend: Literal["json", "postgresql"] = "json"
     database_url: str | None = None
+    checkpoint_backend: Literal["sqlite", "postgresql"] = "sqlite"
+    checkpoint_database_url: str | None = None
     auth_mode: Literal["disabled", "oidc"] = "disabled"
     auth_issuer: str | None = None
     auth_audience: str | None = None
@@ -70,6 +72,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def require_oidc_configuration(self) -> Settings:
+        if self.checkpoint_backend == "postgresql" and (
+            not self.checkpoint_database_url
+            or not self.checkpoint_database_url.startswith(("postgresql://", "postgresql+psycopg://"))
+        ):
+            raise ValueError("CHECKPOINT_DATABASE_URL must be a PostgreSQL connection URL")
         # Preserve existing OpenAI-compatible deployments that predate
         # LLM_PROVIDER and configured only LLM_BASE_URL.
         if self.llm_provider is None:
