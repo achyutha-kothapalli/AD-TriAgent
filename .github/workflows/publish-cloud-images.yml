@@ -1,0 +1,136 @@
+name: Publish cloud images
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Cloud registry to publish to
+        type: choice
+        options: [azure, aws]
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify:
+    name: Verify release candidate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test backend
+        working-directory: backend
+        run: |
+          uv sync --frozen --extra dev
+          uv run ruff check .
+          uv run pytest
+      - name: Test frontend
+        working-directory: frontend
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run check
+          pnpm run build
+
+  publish:
+    name: Build and publish immutable images
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: cloud-dev
+    env:
+      IMAGE_TAG: sha-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+      CLOUD_PROVIDER: ${{ inputs.provider }}
+      AZURE_REGISTRY: ${{ vars.AZURE_REGISTRY }}
+      AWS_BACKEND_REPOSITORY: ${{ vars.AWS_BACKEND_REPOSITORY }}
+      AWS_FRONTEND_REPOSITORY: ${{ vars.AWS_FRONTEND_REPOSITORY }}
+      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_AUTH_MODE: ${{ vars.VITE_AUTH_MODE }}
+      VITE_OIDC_AUTHORITY: ${{ vars.VITE_OIDC_AUTHORITY }}
+      VITE_OIDC_CLIENT_ID: ${{ vars.VITE_OIDC_CLIENT_ID }}
+      VITE_OIDC_SCOPE: ${{ vars.VITE_OIDC_SCOPE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$VITE_AUTH_MODE" != "oidc" || -z "$VITE_OIDC_AUTHORITY" || -z "$VITE_OIDC_CLIENT_ID" || -z "$VITE_OIDC_SCOPE" ]]; then
+            echo 'Configure public OIDC SPA settings in the cloud-dev GitHub environment.' >&2
+            exit 1
+          fi
+          if [[ "$CLOUD_PROVIDER" == "azure" && ( -z "$AZURE_REGISTRY" || -z "$VITE_API_URL" ) ]]; then
+            echo 'Azure requires AZURE_REGISTRY and the public backend VITE_API_URL.' >&2
+            exit 1
+          fi
+          if [[ "$CLOUD_PROVIDER" == "aws" && ( -z "$AWS_BACKEND_REPOSITORY" || -z "$AWS_FRONTEND_REPOSITORY" || -n "$VITE_API_URL" ) ]]; then
+            echo 'AWS requires both ECR repository URLs and an empty VITE_API_URL for same-origin routing.' >&2
+            exit 1
+          fi
+      - name: Build images
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --file backend/Dockerfile --tag triagent-backend:release .
+          docker build --file frontend/Dockerfile --tag triagent-frontend:release \
+            --build-arg "VITE_API_URL=$VITE_API_URL" \
+            --build-arg "VITE_AUTH_MODE=$VITE_AUTH_MODE" \
+            --build-arg "VITE_OIDC_AUTHORITY=$VITE_OIDC_AUTHORITY" \
+            --build-arg "VITE_OIDC_CLIENT_ID=$VITE_OIDC_CLIENT_ID" \
+            --build-arg "VITE_OIDC_SCOPE=$VITE_OIDC_SCOPE" .
+      - name: Scan backend image for fixable critical vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: triagent-backend:release
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan frontend image for fixable critical vulnerabilities
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: triagent-frontend:release
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Sign in to Azure with OIDC
+        if: inputs.provider == 'azure'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign in to ACR
+        if: inputs.provider == 'azure'
+        run: az acr login --name "$AZURE_REGISTRY"
+      - name: Configure AWS credentials with OIDC
+        if: inputs.provider == 'aws'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Sign in to ECR
+        if: inputs.provider == 'aws'
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Publish and record digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CLOUD_PROVIDER" == "azure" ]]; then
+            backend="${AZURE_REGISTRY}.azurecr.io/backend"
+            frontend="${AZURE_REGISTRY}.azurecr.io/frontend"
+          else
+            backend="$AWS_BACKEND_REPOSITORY"
+            frontend="$AWS_FRONTEND_REPOSITORY"
+          fi
+          for service in backend frontend; do
+            image="${!service}"
+            docker tag "triagent-${service}:release" "${image}:${IMAGE_TAG}"
+            docker push "${image}:${IMAGE_TAG}"
+            digest=$(docker image inspect "${image}:${IMAGE_TAG}" --format '{{index .RepoDigests 0}}')
+            printf '%s: `%s`\n' "$service" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          done
+          printf '\nUse these digests in the provider Terraform variables after review.\n' >> "$GITHUB_STEP_SUMMARY"
