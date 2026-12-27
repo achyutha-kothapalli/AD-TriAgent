@@ -22,6 +22,17 @@ variable "workload_identity_id" {
   type = string
 }
 
+variable "backend_secrets_identity_id" {
+  type    = string
+  default = null
+}
+
+variable "backend_secret_uris" {
+  description = "Allow-listed environment variable names mapped to Key Vault secret URIs; never secret values."
+  type        = map(string)
+  default     = {}
+}
+
 variable "runtime_storage_name" {
   type = string
 }

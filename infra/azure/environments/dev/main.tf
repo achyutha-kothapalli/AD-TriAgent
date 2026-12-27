@@ -23,9 +23,10 @@ module "workload" {
 module "platform" {
   source = "../../modules/platform"
 
-  name_prefix = module.workload.name_prefix
-  location    = var.location
-  tags        = module.workload.common_tags
+  name_prefix  = module.workload.name_prefix
+  location     = var.location
+  key_vault_id = var.key_vault_id
+  tags         = module.workload.common_tags
 }
 
 module "services" {
@@ -37,6 +38,8 @@ module "services" {
   container_app_environment_id    = module.platform.container_app_environment_id
   container_registry_login_server = module.platform.container_registry_login_server
   workload_identity_id            = module.platform.workload_identity_id
+  backend_secrets_identity_id     = module.platform.backend_secrets_identity_id
+  backend_secret_uris             = var.backend_secret_uris
   runtime_storage_name            = module.platform.runtime_storage_name
   backend_image                   = var.backend_image
   frontend_image                  = var.frontend_image
