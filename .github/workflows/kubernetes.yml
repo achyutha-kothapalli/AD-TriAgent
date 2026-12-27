@@ -30,6 +30,15 @@ jobs:
         with:
           cluster_name: triagent-ci
           node_image: kindest/node:v1.31.0
+      - name: Validate cloud resources against the Kubernetes API
+        run: |
+          kubectl create namespace triagent
+          kubectl apply --dry-run=server -k kubernetes/overlays/aws
+          kubectl apply --dry-run=server -k kubernetes/overlays/aws-postgres
+          kubectl apply --dry-run=server -k kubernetes/overlays/azure
+          kubectl apply --dry-run=server -k kubernetes/overlays/azure-postgres
+          kubectl create --dry-run=server -f kubernetes/jobs/case-migration.yaml
+          kubectl create --dry-run=server -f kubernetes/jobs/checkpoint-setup.yaml
       - name: Build and load application images
         run: |
           docker build -f backend/Dockerfile -t triagent-backend:local .
