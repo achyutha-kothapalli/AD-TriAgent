@@ -55,6 +55,20 @@ variable "checkpoint_backend" {
   default = "sqlite"
 }
 
+variable "llm_config" {
+  description = "Non-secret LLM settings; leave disabled for the no-key demo."
+  type = object({
+    enabled           = bool
+    provider          = string
+    model             = string
+    base_url          = string
+    azure_endpoint    = string
+    azure_deployment  = string
+    azure_api_version = string
+  })
+  default = { enabled = false, provider = "openai", model = "", base_url = "", azure_endpoint = "", azure_deployment = "", azure_api_version = "" }
+}
+
 variable "rag_backend" {
   type    = string
   default = "tfidf"

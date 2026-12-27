@@ -73,9 +73,8 @@ and provider schemas only; it cannot plan against an account or create resources
    and JWKS endpoint are supplied. Build the React image separately with its
    public PKCE settings; never put a client secret in Terraform or the image.
 6. Verify `/ready`, sign in with a least-privilege viewer and owner account, run
-   a triage case, inspect `/api/audit`, and check provider logs. The cloud
-   workload currently keeps `LLM_ENABLED=false`; a secret reference alone does
-   not enable the model or configure its endpoint.
+   a triage case, inspect `/api/audit`, and check provider logs. Keep the LLM
+   disabled until an approved server-side secret and provider are configured.
 
 The application images are separate from Terraform because image builds are an
 artifact-promotion concern, not an infrastructure-plan side effect.
@@ -106,6 +105,31 @@ Container Apps or ECS environment information and avoid logging credentials.
 These integration paths require a real provider smoke test; Terraform validation
 does not prove identity access, secret rotation, or application startup.
 
+## Optional cloud model configuration
+
+The provider roots accept `llm_config`, containing non-secret provider, model and
+endpoint settings. It defaults to disabled. To enable it, configure the selected
+provider's required fields and reference `LLM_API_KEY` from the provider's secret
+manager. The Terraform contract rejects an enabled model without its required
+endpoint or without a key reference. This Azure example contains no credential:
+
+```hcl
+llm_config = {
+  enabled           = true
+  provider          = "azure_openai"
+  model             = "your-model-name"
+  base_url          = ""
+  azure_endpoint    = "https://your-resource.openai.azure.com/"
+  azure_deployment  = "your-deployment"
+  azure_api_version = "your-supported-api-version"
+}
+```
+
+Put no credentials in endpoints, Terraform variables, state or browser build
+variables. Use the same non-secret object for AWS-hosted workloads connecting to
+an approved compatible provider. An AWS Bedrock adapter is not implemented. A
+configuration plan alone does not prove model access, content quality or costs.
+
 ## Provider-specific notes
 
 ### AWS
@@ -134,8 +158,7 @@ remote state as sensitive data, with restricted access, encryption, and locking.
 ## Out of scope by design
 
 - Cross-cloud replication, failover, or shared state.
-- Configuring or enabling a cloud LLM in the workload contract; the optional key
-  reference alone does not enable it.
+- Provisioning model resources and granting their deployment-specific permissions.
 - Multi-replica backend operation before PostgreSQL persistence and a shared
   LangGraph checkpointer are introduced.
 - Public production exposure without HTTPS/custom domains, identity, threat

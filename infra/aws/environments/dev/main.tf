@@ -13,6 +13,7 @@ module "workload" {
   frontend_replicas  = var.frontend_replicas
   graph_backend      = var.graph_backend
   checkpoint_backend = var.checkpoint_backend
+  llm_config         = var.llm_config
   rag_backend        = var.rag_backend
   qdrant_url         = var.qdrant_url
   auth_mode          = var.auth_mode

@@ -170,6 +170,10 @@ resource "aws_ecs_task_definition" "backend" {
       condition     = var.backend_environment.CHECKPOINT_BACKEND != "postgresql" || contains(keys(var.backend_secret_arns), "CHECKPOINT_DATABASE_URL")
       error_message = "PostgreSQL checkpoints require a CHECKPOINT_DATABASE_URL secret reference."
     }
+    precondition {
+      condition     = var.backend_environment.LLM_ENABLED != "true" || contains(keys(var.backend_secret_arns), "LLM_API_KEY")
+      error_message = "Enabled LLM requires an LLM_API_KEY secret reference."
+    }
   }
 
   volume {

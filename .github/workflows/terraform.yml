@@ -39,3 +39,8 @@ jobs:
         run: terraform -chdir=${{ matrix.directory }} init -backend=false -lockfile=readonly
       - name: Validate provider schema
         run: terraform -chdir=${{ matrix.directory }} validate
+      - name: Test shared workload contract
+        if: matrix.cloud == 'azure'
+        run: |
+          terraform -chdir=infra/modules/workload-contract init -backend=false
+          terraform -chdir=infra/modules/workload-contract test
