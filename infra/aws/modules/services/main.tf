@@ -56,6 +56,19 @@ resource "aws_iam_role_policy_attachment" "task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_iam_role_policy" "backend_secrets" {
+  count = length(var.backend_secret_arns) == 0 ? 0 : 1
+  role  = aws_iam_role.task_execution.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = distinct(values(var.backend_secret_arns))
+    }]
+  })
+}
+
 resource "aws_ecs_cluster" "this" {
   name = "${var.name_prefix}-cluster"
 
@@ -179,6 +192,9 @@ resource "aws_ecs_task_definition" "backend" {
       environment = [
         for name, value in var.backend_environment : { name = name, value = value }
       ]
+      secrets = [
+        for name, arn in var.backend_secret_arns : { name = name, valueFrom = arn }
+      ]
       mountPoints = [{
         sourceVolume  = "application-data"
         containerPath = "/app/data"
@@ -259,7 +275,7 @@ resource "aws_ecs_service" "backend" {
     container_port   = 8000
   }
 
-  depends_on = [aws_iam_role_policy_attachment.task_execution]
+  depends_on = [aws_iam_role_policy_attachment.task_execution, aws_iam_role_policy.backend_secrets]
 
   tags = var.tags
 }

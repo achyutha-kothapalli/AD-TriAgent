@@ -22,9 +22,9 @@ storage does not remove the checkpoint and graph single-writer limits.
 
 Use `RAG_BACKEND=tfidf` by default. A managed Qdrant endpoint may be supplied,
 but this infrastructure intentionally does not operate a Qdrant cluster. Never
-place LLM, Qdrant, Slack, or MLflow credentials in `.tfvars`, state, source, or
-CI logs; inject them from the selected cloud's secret manager during an approved
-deployment.
+place application credential values in `.tfvars`, source, or CI logs. Reference
+secrets in the cloud secret manager as described below, and protect Terraform
+state: the Azure Files account access key can be present in state.
 
 Cloud mounts set `TRIAGE_MANAGE_RUNTIME_OWNERSHIP=false`: the entrypoint does not
 attempt recursive `chown` on Azure Files or an identity-mapped EFS access point.
@@ -73,11 +73,35 @@ and provider schemas only; it cannot plan against an account or create resources
    and JWKS endpoint are supplied. Build the React image separately with its
    public PKCE settings; never put a client secret in Terraform or the image.
 6. Verify `/ready`, sign in with a least-privilege viewer and owner account, run
-   a triage case, inspect `/api/audit`, and check provider logs. Keep
-   `LLM_ENABLED=false` until an approved server-side secret is configured.
+   a triage case, inspect `/api/audit`, and check provider logs. The cloud
+   workload currently keeps `LLM_ENABLED=false`; a secret reference alone does
+   not enable the model or configure its endpoint.
 
 The application images are separate from Terraform because image builds are an
 artifact-promotion concern, not an infrastructure-plan side effect.
+
+## Server-side secret references
+
+The optional Azure `key_vault_id` and `backend_secret_uris` settings reference an
+existing RBAC-enabled Key Vault and secret URIs. The backend receives a separate
+managed identity with `Key Vault Secrets User` scoped to that vault. Use a
+dedicated vault or narrow the role assignment according to the operator's access
+policy; this grants the identity access to secrets in that vault, not just the
+referenced names. Create secret values outside Terraform. Container Apps resolves
+the URI using the identity. Azure role propagation can delay the first revision.
+
+AWS `backend_secret_arns` maps the same allowed environment names to existing
+Secrets Manager ARNs. The ECS execution role receives `GetSecretValue` only for
+those ARNs. For a customer-managed KMS key, grant a scoped `kms:Decrypt` permission
+and update the key policy outside this reference. Restart/redeploy tasks after
+rotation according to the provider's secret delivery semantics.
+
+Allowed names: `LLM_API_KEY`, `QDRANT_API_KEY`, `DATABASE_URL`, and
+`SLACK_WEBHOOK_URL`. Secret references are metadata and may appear in state;
+their values must not be provided to Terraform. Restrict permission to view
+Container Apps or ECS environment information and avoid logging credentials.
+These integration paths require a real provider smoke test; Terraform validation
+does not prove identity access, secret rotation, or application startup.
 
 ## Provider-specific notes
 
@@ -107,7 +131,8 @@ remote state as sensitive data, with restricted access, encryption, and locking.
 ## Out of scope by design
 
 - Cross-cloud replication, failover, or shared state.
-- Automatic LLM secret injection; the values must remain outside Terraform state.
+- Configuring or enabling a cloud LLM in the workload contract; the optional key
+  reference alone does not enable it.
 - Multi-replica backend operation before PostgreSQL persistence and a shared
   LangGraph checkpointer are introduced.
 - Public production exposure without HTTPS/custom domains, identity, threat

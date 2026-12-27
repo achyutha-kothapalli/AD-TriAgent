@@ -100,3 +100,17 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "backend_secret_arns" {
+  description = "Allow-listed backend environment names mapped to Secrets Manager ARNs; never secret values."
+  type        = map(string)
+  default     = {}
+  validation {
+    condition = alltrue([
+      for name, arn in var.backend_secret_arns :
+      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
+      can(regex("^arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[a-zA-Z0-9/_+=.@-]+$", arn))
+    ])
+    error_message = "Only approved environment names and Secrets Manager secret ARNs are permitted."
+  }
+}
