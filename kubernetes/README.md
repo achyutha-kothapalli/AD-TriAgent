@@ -11,6 +11,8 @@ kubernetes/
   overlays/local/   local kind/Kustomize configuration
   overlays/aws/     EKS application overlay and encrypted EBS StorageClass
   overlays/aws-secrets/  optional EKS CSI / Secrets Manager example
+  overlays/azure/   AKS application overlay and Azure Disk StorageClass
+  overlays/azure-secrets/  optional AKS CSI / Key Vault example
 ```
 
 The frontend Nginx container serves the UI and proxies `/api/` to the backend,
@@ -40,3 +42,7 @@ documented. A CI pass does not establish AWS/AKS deployment or production safety
 For AWS prerequisites, IAM, secrets and deployment steps, see the
 [EKS overlay guide](../docs/kubernetes-aws.md). It targets an existing cluster;
 it does not provision one.
+
+For Azure prerequisites, workload identity, Key Vault and deployment steps, see
+the [AKS overlay guide](../docs/kubernetes-azure.md). It likewise targets an
+existing cluster and does not create one.
