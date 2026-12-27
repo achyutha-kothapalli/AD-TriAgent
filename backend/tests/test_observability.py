@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from app.services.observability import WorkflowObserver
 
 
@@ -91,3 +93,21 @@ def test_cloud_events_omit_case_content_and_freeform_fields(tmp_path, capsys) ->
         "sensitive-case-id", "sensitive-content", "private-error-text", "private-count", "private-telemetry"
     ):
         assert sensitive not in output
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("llm", "llm"),
+        ("llm_with_retrieval", "llm"),
+        ("deterministic_fallback", "fallback"),
+        ("deterministic_retrieval_fallback", "fallback"),
+    ],
+)
+def test_cloud_events_classify_actual_narrative_sources(tmp_path, capsys, source, expected) -> None:
+    observer = WorkflowObserver(tmp_path / "events.jsonl", stdout_enabled=True)
+    observer.record(
+        scenario_id="scenario-1", node="draft_explanation", outcome="ok", duration_ms=1,
+        details={"narrative_source": source},
+    )
+    assert json.loads(capsys.readouterr().out)["narrative_source"] == expected

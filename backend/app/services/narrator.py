@@ -110,7 +110,7 @@ class TriageNarrator:
                 fallback, source="deterministic_fallback", fallback_reason="empty_model_response"
             )
         except (APIError, TimeoutError, OSError, ValueError) as error:
-            logger.info("LLM narrative fallback: %s", error)
+            logger.info("LLM narrative fallback: %s", type(error).__name__)
             return NarrativeDraft(
                 fallback,
                 source="deterministic_fallback",
