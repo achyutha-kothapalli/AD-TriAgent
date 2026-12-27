@@ -71,6 +71,12 @@ root. This starts a production-shaped FastAPI backend and static frontend at the
 same local URLs. See the [deployment guide](docs/deployment.md) for environment and
 hosting details.
 
+### Optional local Kubernetes reference
+
+The project also provides a single-backend Kubernetes/Kustomize deployment for
+a local kind cluster. See the [Kubernetes guide](docs/kubernetes.md) for corpus
+seeding, probes and single-writer limitations.
+
 ### Optional AWS or Azure deployment reference
 
 The repository includes separate Terraform roots for an AWS ECS/Fargate or Azure

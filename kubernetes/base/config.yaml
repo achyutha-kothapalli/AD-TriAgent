@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: triagent-backend-config
+data:
+  DATA_DIR: /app/data/generated
+  RUNTIME_DIR: /app/data/runtime
+  INGESTED_SCENARIO_DIR: /app/data/runtime/ingested_scenarios
+  TRIAGE_MANAGE_RUNTIME_OWNERSHIP: "false"
+  AUTH_MODE: disabled
+  CASE_STORE_BACKEND: json
+  CHECKPOINT_BACKEND: sqlite
+  GRAPH_BACKEND: networkx
+  LLM_ENABLED: "false"
+  RAG_ENABLED: "true"
+  RAG_BACKEND: tfidf
+  MLFLOW_ENABLED: "false"
+  MLFLOW_LANGCHAIN_AUTOLOG: "false"
+  OBSERVABILITY_STDOUT_ENABLED: "true"

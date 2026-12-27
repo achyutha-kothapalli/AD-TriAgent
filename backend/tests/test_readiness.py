@@ -52,3 +52,11 @@ def test_readiness_returns_503_when_core_state_cannot_be_read() -> None:
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Core triage state is unavailable"
+
+
+def test_liveness_remains_available_when_scenario_storage_fails() -> None:
+    with TestClient(readiness_app(UnavailableScenarios())) as client:
+        response = client.get("/live")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

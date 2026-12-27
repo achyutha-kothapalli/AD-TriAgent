@@ -1,0 +1,17 @@
+{
+  "id": "scenario-smoke",
+  "title": "CI-only synthetic API fixture",
+  "source": "kubernetes_ci_fixture",
+  "metadata": {"purpose": "API smoke test; not a MetaDrive scenario"},
+  "event_frame": 0,
+  "sampling_hz": 10,
+  "frames": [
+    {
+      "index": 0,
+      "timestamp_s": 0.0,
+      "ego": {"id": "ego", "x": 0.0, "y": 0.0, "speed_mps": 4.0},
+      "metrics": {"ttc_s": 1.0, "perception_confidence": 0.95}
+    }
+  ],
+  "labels": {"primary_failure": "safety_conflict"}
+}
