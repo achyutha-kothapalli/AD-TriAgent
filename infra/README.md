@@ -79,6 +79,8 @@ and provider schemas only; it cannot plan against an account or create resources
 
 The application images are separate from Terraform because image builds are an
 artifact-promotion concern, not an infrastructure-plan side effect.
+The optional manually dispatched image publishing workflow and its required
+GitHub environment settings are described in [cloud image release](../docs/cloud-image-release.md).
 
 ## Server-side secret references
 
