@@ -31,6 +31,11 @@ starts as root solely to initialise the Docker-created runtime-volume ownership;
 the FastAPI process then runs as the unprivileged `triagent` user. Generated
 scenarios remain mounted read-only.
 
+For cloud-mounted filesystems, the workload contract disables the entrypoint's
+recursive ownership change. Cloud operators must provision and test write access
+for the unprivileged application identity. See the [infrastructure guide](../infra/README.md)
+for the Azure Files and EFS boundary; local container tests do not prove cloud mount behavior.
+
 The backend image deliberately has no credentials baked into it. Set server-only
 LLM, Qdrant, Slack, database, and MLflow settings through the deployment secret
 manager or a local `.env` file. `compose.yaml` explicitly forwards every backend

@@ -16,16 +16,24 @@ identity, runtime storage, and observability resources; there is no fragile
 
 ## Current application boundary
 
-The current POC stores case state and LangGraph checkpoints locally. Both stacks
-therefore enforce **one backend replica**. `GRAPH_BACKEND=relate` remains safe
-only with one writer. Horizontal backend scaling must wait for the PostgreSQL
-persistence branch.
+The POC uses local LangGraph checkpoints and embedded provenance storage. Both
+stacks therefore enforce **one backend replica**. Optional PostgreSQL case
+storage does not remove the checkpoint and graph single-writer limits.
 
 Use `RAG_BACKEND=tfidf` by default. A managed Qdrant endpoint may be supplied,
 but this infrastructure intentionally does not operate a Qdrant cluster. Never
 place LLM, Qdrant, Slack, or MLflow credentials in `.tfvars`, state, source, or
 CI logs; inject them from the selected cloud's secret manager during an approved
 deployment.
+
+Cloud mounts set `TRIAGE_MANAGE_RUNTIME_OWNERSHIP=false`: the entrypoint does not
+attempt recursive `chown` on Azure Files or an identity-mapped EFS access point.
+Provision a writable mount for the workload, and verify that the unprivileged
+container can create both `generated/` and `runtime/` before seeding. The EFS
+access point maps file operations to its configured POSIX user; Azure Files mount
+permissions must likewise allow the container user to write. Do not copy real
+telemetry to a demo share. GitHub Actions checks a provisioned local Docker volume;
+this is not evidence that either cloud filesystem has been tested.
 
 ## Prerequisites
 
@@ -91,6 +99,10 @@ frontend image with the backend Container App URL in `VITE_API_URL`, then set
 the deployed frontend URL in `cors_origins` before the final apply. Azure Files
 mounts at `/app/data`; start the generated Container Apps Job once to seed the
 synthetic corpus.
+
+The Azure Files storage account access key is referenced by Terraform's
+environment storage resource and can be present in state. Protect the Azure
+remote state as sensitive data, with restricted access, encryption, and locking.
 
 ## Out of scope by design
 
