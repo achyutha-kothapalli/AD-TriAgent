@@ -38,6 +38,11 @@ variable "graph_backend" {
   default = "networkx"
 }
 
+variable "checkpoint_backend" {
+  type    = string
+  default = "sqlite"
+}
+
 variable "rag_backend" {
   type    = string
   default = "tfidf"
@@ -103,7 +108,7 @@ variable "backend_secret_uris" {
   validation {
     condition = alltrue([
       for name, uri in var.backend_secret_uris :
-      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
+      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "CHECKPOINT_DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
       can(regex("^https://[a-zA-Z0-9-]+\\.vault\\.azure\\.net/secrets/[a-zA-Z0-9-]+(/[^/]+)?$", uri))
     ])
     error_message = "Only approved environment names and Key Vault secret URIs are permitted."

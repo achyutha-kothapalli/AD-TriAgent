@@ -16,7 +16,7 @@ disengagement, expert collaboration, and versioned rule mining in a knowledge gr
 - FastAPI endpoints for triage cases, cursor-paginated operational case queries, comments, rule candidates, testing, and owner approval.
 - A React case room with a browser-native top-down replay, evidence cards, collaboration timeline, and rule review panel.
 - Selectable provenance-graph backends: the portable NetworkX + JSON baseline or an embedded RelateDB/Cypher implementation.
-- Selectable case persistence: JSON for the no-infrastructure demo or a PostgreSQL JSONB document envelope with Alembic migrations.
+- Selectable case persistence: JSON for the no-infrastructure demo or a PostgreSQL JSONB document envelope with Alembic migrations. LangGraph checkpoints separately support SQLite or PostgreSQL.
 - Profile-controlled customer telemetry intake with explicit event-window/data-quality gates and a runtime ingestion overlay.
 - Optional Slack notifications for durable case updates.
 

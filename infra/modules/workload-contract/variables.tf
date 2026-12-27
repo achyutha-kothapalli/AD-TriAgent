@@ -71,6 +71,16 @@ variable "graph_backend" {
   }
 }
 
+variable "checkpoint_backend" {
+  description = "LangGraph checkpoint backend; PostgreSQL setup is an operator-owned release step."
+  type        = string
+  default     = "sqlite"
+  validation {
+    condition     = contains(["sqlite", "postgresql"], var.checkpoint_backend)
+    error_message = "checkpoint_backend must be sqlite or postgresql."
+  }
+}
+
 variable "rag_backend" {
   description = "Investigation-guidance retrieval backend."
   type        = string

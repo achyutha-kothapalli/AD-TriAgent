@@ -45,12 +45,11 @@ numerical evidence, root-cause finding, or rule lifecycle. The React case room
 labels these outputs as advisory task preparation, while the route remains human
 review plus system-owner governance. See [expert investigation subgraph](expert-investigation.md).
 
-The graph state is server-authoritative and keyed by scenario ID. The POC uses a
-durable SQLite LangGraph checkpointer, which survives a local backend restart. An
-opt-in PostgreSQL case store makes case documents durable and queryable, but does
-not change this checkpointer. A production deployment should replace the
-checkpointer with a PostgreSQL-compatible implementation before scaling across
-workers or storing sensitive operational data.
+The graph state is server-authoritative and keyed by scenario ID. The default
+SQLite LangGraph checkpointer survives a local backend restart. An optional
+PostgreSQL checkpointer has a separate operator-owned schema setup step. Case and
+checkpoint storage can be configured independently; neither removes the graph and
+other single-writer constraints. See [persistence](persistence.md) before scaling.
 
 See [retrieval-grounded investigation guidance](rag.md) for the source policy,
 implementation, and evaluation plan.

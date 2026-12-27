@@ -88,6 +88,41 @@ the JSONB payload and is fetched through `GET /api/cases/{case_id}`.
 ## Current scaling boundary
 
 PostgreSQL makes case persistence durable and queryable, but it does **not** make
-the whole POC horizontally scalable. The LangGraph checkpoint remains SQLite and
-the optional RelateDB graph remains single-writer. Keep one backend replica until
-those components move to compatible shared stores and concurrency/load tests pass.
+the whole POC horizontally scalable. The default LangGraph checkpoint is SQLite;
+the optional PostgreSQL checkpointer described below does not change the embedded
+graph and other local state. Keep one backend replica until all shared-state and
+concurrency constraints have been addressed and tested.
+
+## Optional PostgreSQL checkpoints
+
+`CHECKPOINT_BACKEND=postgresql` uses LangGraph's async PostgreSQL saver with a
+bounded connection pool. Set a server-only `CHECKPOINT_DATABASE_URL` with a
+`postgresql://` or `postgresql+psycopg://` scheme; this can point to a dedicated
+checkpoint database. Use TLS and least-privilege access according to the provider.
+The checkpoint contains workflow state, so apply retention, encryption, access,
+backup and data classification policies. It is not a redacted telemetry store.
+
+Run the LangGraph checkpoint schema setup **once as an operator-owned release
+step** with schema privileges before deploying application replicas:
+
+```powershell
+cd backend
+$env:CHECKPOINT_BACKEND = "postgresql"
+$env:CHECKPOINT_DATABASE_URL = "postgresql://user:password@localhost:5432/triagent"
+uv run --python 3.12 python -m app.checkpoint_setup
+```
+
+The runtime does not run PostgreSQL schema migrations at startup. Configure a
+separate runtime identity with only the permissions needed by the created
+checkpoint tables. Verify schema-version changes on dependency upgrades before
+running the setup command again. Switching from SQLite does not migrate existing
+checkpoints: define an explicit export, retention and rollback process before
+using this for retained cases.
+
+For AWS/Azure Terraform, set `checkpoint_backend = "postgresql"` and provide a
+`CHECKPOINT_DATABASE_URL` secret reference using the selected provider's secret
+manager. The Terraform guard rejects a PostgreSQL checkpoint selection without
+that reference. Run the setup operation using an appropriately authorized release
+job or workstation; do not inject the schema owner's credentials into the running
+application. The CI PostgreSQL service tests checkpoint recovery across reopened
+connections, but does not establish cloud network, security or multi-writer readiness.

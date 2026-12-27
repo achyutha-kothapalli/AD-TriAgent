@@ -10,6 +10,10 @@ resource "azurerm_container_app" "backend" {
       condition     = length(var.backend_secret_uris) == 0 || var.backend_secrets_identity_id != null
       error_message = "Secret references require an assigned backend Key Vault identity."
     }
+    precondition {
+      condition     = var.backend_environment.CHECKPOINT_BACKEND != "postgresql" || contains(keys(var.backend_secret_uris), "CHECKPOINT_DATABASE_URL")
+      error_message = "PostgreSQL checkpoints require a CHECKPOINT_DATABASE_URL secret reference."
+    }
   }
 
   identity {
