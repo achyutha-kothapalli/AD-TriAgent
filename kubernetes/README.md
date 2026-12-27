@@ -9,6 +9,8 @@ multi-tenant deployment. See [local setup](../docs/kubernetes.md).
 kubernetes/
   base/             application Deployments, Services, config, volume and proxy
   overlays/local/   local kind/Kustomize configuration
+  overlays/aws/     EKS application overlay and encrypted EBS StorageClass
+  overlays/aws-secrets/  optional EKS CSI / Secrets Manager example
 ```
 
 The frontend Nginx container serves the UI and proxies `/api/` to the backend,
@@ -34,3 +36,7 @@ including a backend restart. The CI smoke fixture is intentionally a small,
 explicitly labelled test fixture; it is **not** a MetaDrive-generated corpus.
 The real demo corpus must be generated locally with MetaDrive and seeded as
 documented. A CI pass does not establish AWS/AKS deployment or production safety.
+
+For AWS prerequisites, IAM, secrets and deployment steps, see the
+[EKS overlay guide](../docs/kubernetes-aws.md). It targets an existing cluster;
+it does not provision one.
