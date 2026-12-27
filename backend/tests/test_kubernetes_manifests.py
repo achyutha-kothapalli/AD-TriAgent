@@ -99,3 +99,27 @@ def test_aws_overlay_uses_encrypted_retained_storage_and_no_public_service(overl
         pod = backend["spec"]["template"]["spec"]
         assert pod["serviceAccountName"] == "triagent-backend-aws"
         assert pod["containers"][0]["env"][0]["valueFrom"]["secretKeyRef"]["name"] == "triagent-external-model"
+
+
+@pytest.mark.skipif(KUBECTL is None, reason="kubectl required to render Kustomize manifests")
+@pytest.mark.parametrize("overlay", ["azure", "azure-secrets"])
+def test_azure_overlay_uses_retained_disk_and_no_public_service(overlay: str) -> None:
+    resources = render_overlay(overlay)
+    objects = {(item["kind"], item["metadata"]["name"]): item for item in resources}
+    backend = objects[("Deployment", "triagent-backend")]
+    assert backend["spec"]["replicas"] == 1
+    assert backend["spec"]["strategy"]["type"] == "Recreate"
+    storage = objects[("StorageClass", "triagent-azure-disk")]
+    assert storage["provisioner"] == "disk.csi.azure.com"
+    assert storage["parameters"]["skuName"] == "StandardSSD_LRS"
+    assert storage["reclaimPolicy"] == "Retain"
+    assert objects[("PersistentVolumeClaim", "triagent-data")]["spec"]["storageClassName"] == "triagent-azure-disk"
+    assert ("NetworkPolicy", "triagent-backend-ingress") in objects
+    assert all(item["spec"]["type"] == "ClusterIP" for item in resources if item["kind"] == "Service")
+    assert not any(item["kind"] in {"Ingress", "HorizontalPodAutoscaler"} for item in resources)
+    if overlay == "azure-secrets":
+        assert objects[("SecretProviderClass", "triagent-azure-secrets")]["spec"]["provider"] == "azure"
+        pod = backend["spec"]["template"]["spec"]
+        assert pod["serviceAccountName"] == "triagent-backend-azure"
+        assert backend["spec"]["template"]["metadata"]["labels"]["azure.workload.identity/use"] == "true"
+        assert pod["containers"][0]["env"][0]["valueFrom"]["secretKeyRef"]["name"] == "triagent-external-model"
