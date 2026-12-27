@@ -46,6 +46,11 @@ variable "backend_environment" {
   type = map(string)
 }
 
+variable "backend_secret_arns" {
+  type    = map(string)
+  default = {}
+}
+
 variable "backend_replicas" {
   type = number
 }

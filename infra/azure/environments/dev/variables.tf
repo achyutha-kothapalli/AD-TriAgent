@@ -3,7 +3,6 @@ variable "location" {
   type        = string
   default     = "westeurope"
 }
-
 variable "project_name" {
   type    = string
   default = "ad-triagent"
@@ -89,4 +88,24 @@ variable "cors_origins" {
 variable "tags" {
   type    = map(string)
   default = {}
+}
+
+variable "key_vault_id" {
+  description = "Existing RBAC-enabled Key Vault resource ID. No secret values belong in Terraform."
+  type        = string
+  default     = ""
+}
+
+variable "backend_secret_uris" {
+  description = "Allowed backend environment names mapped to Key Vault secret URIs."
+  type        = map(string)
+  default     = {}
+  validation {
+    condition = alltrue([
+      for name, uri in var.backend_secret_uris :
+      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
+      can(regex("^https://[a-zA-Z0-9-]+\\.vault\\.azure\\.net/secrets/[a-zA-Z0-9-]+(/[^/]+)?$", uri))
+    ])
+    error_message = "Only approved environment names and Key Vault secret URIs are permitted."
+  }
 }

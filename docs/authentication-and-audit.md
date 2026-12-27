@@ -98,3 +98,13 @@ immutability controls, and run a threat-model/access review.
    owner can approve only a tested rule.
 7. Retrieve `/api/audit` as a system owner, retain the events under the customer's
    policy, and exercise an audit export/restore procedure.
+
+For Microsoft Entra ID, register the API and SPA separately, expose the API scope,
+and assign the application roles above to users or groups on the API enterprise
+application. Configure the backend with the issuer, audience and JWKS URL actually
+issued for the selected token version; test a real access token rather than
+assuming an ID token has the right audience. The Terraform reference accepts
+these public identity settings, but does not create Entra app registrations.
+Secret delivery through Key Vault or AWS Secrets Manager is described in the
+[infrastructure guide](../infra/README.md). Neither provider setup has been verified
+by Terraform validation alone.

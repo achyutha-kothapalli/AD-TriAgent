@@ -14,6 +14,10 @@ output "workload_identity_id" {
   value = azurerm_user_assigned_identity.workload.id
 }
 
+output "backend_secrets_identity_id" {
+  value = try(azurerm_user_assigned_identity.backend_secrets[0].id, null)
+}
+
 output "runtime_storage_name" {
   value = azurerm_container_app_environment_storage.runtime.name
 }

@@ -47,6 +47,21 @@ resource "azurerm_user_assigned_identity" "workload" {
   tags                = var.tags
 }
 
+resource "azurerm_user_assigned_identity" "backend_secrets" {
+  count               = var.key_vault_id == "" ? 0 : 1
+  name                = "${var.name_prefix}-backend-secrets"
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  tags                = var.tags
+}
+
+resource "azurerm_role_assignment" "backend_key_vault_secrets" {
+  count                = var.key_vault_id == "" ? 0 : 1
+  scope                = var.key_vault_id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.backend_secrets[0].principal_id
+}
+
 resource "azurerm_role_assignment" "acrpull" {
   scope                = azurerm_container_registry.this.id
   role_definition_name = "AcrPull"

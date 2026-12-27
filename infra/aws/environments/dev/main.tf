@@ -58,6 +58,7 @@ module "services" {
   backend_image                   = var.backend_image
   frontend_image                  = var.frontend_image
   backend_environment             = module.workload.backend_environment
+  backend_secret_arns             = var.backend_secret_arns
   backend_replicas                = var.backend_replicas
   frontend_replicas               = var.frontend_replicas
   tags                            = module.workload.common_tags

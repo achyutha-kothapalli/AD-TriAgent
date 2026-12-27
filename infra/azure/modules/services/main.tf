@@ -5,9 +5,25 @@ resource "azurerm_container_app" "backend" {
   revision_mode                = "Single"
   tags                         = var.tags
 
+  lifecycle {
+    precondition {
+      condition     = length(var.backend_secret_uris) == 0 || var.backend_secrets_identity_id != null
+      error_message = "Secret references require an assigned backend Key Vault identity."
+    }
+  }
+
   identity {
     type         = "UserAssigned"
-    identity_ids = [var.workload_identity_id]
+    identity_ids = compact([var.workload_identity_id, var.backend_secrets_identity_id])
+  }
+
+  dynamic "secret" {
+    for_each = var.backend_secret_uris
+    content {
+      name                = lower(replace(secret.key, "_", "-"))
+      key_vault_secret_id = secret.value
+      identity            = var.backend_secrets_identity_id
+    }
   }
 
   registry {
@@ -30,6 +46,14 @@ resource "azurerm_container_app" "backend" {
         content {
           name  = env.key
           value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.backend_secret_uris
+        content {
+          name        = env.key
+          secret_name = lower(replace(env.key, "_", "-"))
         }
       }
 
