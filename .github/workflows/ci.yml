@@ -62,6 +62,35 @@ jobs:
       - name: Production build
         run: pnpm run build
 
+  postgres-checkpoints:
+    name: PostgreSQL checkpoint recovery
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: triagent
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: triagent
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U triagent -d triagent"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen --extra dev
+      - name: Verify checkpoint recovery against PostgreSQL
+        env:
+          TEST_CHECKPOINT_DATABASE_URL: postgresql://triagent:local-ci-only@localhost:5432/triagent
+        run: uv run pytest tests/test_checkpoints.py
+
   compose:
     name: Compose configuration
     runs-on: ubuntu-24.04

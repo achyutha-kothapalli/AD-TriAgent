@@ -99,9 +99,9 @@ contains the role matrix, audit schema, and provider setup checklist.
 
 ## Persistence boundary
 
-The POC uses `AsyncSqliteSaver` for durable local checkpoints. SQLite is appropriate
-for a single demo instance. Replace it with LangGraph's PostgreSQL saver before
-running multiple backend workers or storing sensitive operational data.
+The default `AsyncSqliteSaver` provides durable checkpoints for a single demo
+instance. An optional PostgreSQL saver requires a separately run schema setup;
+see the persistence guide. Neither option by itself enables multiple workers.
 
 The default JSON case store is equally intended for the local synthetic demo. An
 operator can select `CASE_STORE_BACKEND=postgresql` to store case documents in

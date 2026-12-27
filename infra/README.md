@@ -16,9 +16,9 @@ identity, runtime storage, and observability resources; there is no fragile
 
 ## Current application boundary
 
-The POC uses local LangGraph checkpoints and embedded provenance storage. Both
-stacks therefore enforce **one backend replica**. Optional PostgreSQL case
-storage does not remove the checkpoint and graph single-writer limits.
+The POC defaults to local LangGraph checkpoints and embedded provenance storage.
+Both stacks enforce **one backend replica**. Optional PostgreSQL case storage or
+checkpoints do not remove the embedded graph and other single-writer limits.
 
 Use `RAG_BACKEND=tfidf` by default. A managed Qdrant endpoint may be supplied,
 but this infrastructure intentionally does not operate a Qdrant cluster. Never
@@ -98,7 +98,8 @@ those ARNs. For a customer-managed KMS key, grant a scoped `kms:Decrypt` permiss
 and update the key policy outside this reference. Restart/redeploy tasks after
 rotation according to the provider's secret delivery semantics.
 
-Allowed names: `LLM_API_KEY`, `QDRANT_API_KEY`, `DATABASE_URL`, and
+Allowed names: `LLM_API_KEY`, `QDRANT_API_KEY`, `DATABASE_URL`,
+`CHECKPOINT_DATABASE_URL`, and
 `SLACK_WEBHOOK_URL`. Secret references are metadata and may appear in state;
 their values must not be provided to Terraform. Restrict permission to view
 Container Apps or ECS environment information and avoid logging credentials.

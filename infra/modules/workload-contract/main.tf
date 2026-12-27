@@ -13,6 +13,7 @@ locals {
     CORS_ORIGINS                    = join(",", var.cors_origins)
     DATA_DIR                        = "data/generated"
     RUNTIME_DIR                     = "data/runtime"
+    CHECKPOINT_BACKEND              = var.checkpoint_backend
     TRIAGE_MANAGE_RUNTIME_OWNERSHIP = "false"
     AUTH_MODE                       = var.auth_mode
     AUTH_ISSUER                     = var.auth_issuer

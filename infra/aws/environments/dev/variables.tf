@@ -50,6 +50,11 @@ variable "graph_backend" {
   default = "networkx"
 }
 
+variable "checkpoint_backend" {
+  type    = string
+  default = "sqlite"
+}
+
 variable "rag_backend" {
   type    = string
   default = "tfidf"
@@ -108,7 +113,7 @@ variable "backend_secret_arns" {
   validation {
     condition = alltrue([
       for name, arn in var.backend_secret_arns :
-      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
+      contains(["LLM_API_KEY", "QDRANT_API_KEY", "DATABASE_URL", "CHECKPOINT_DATABASE_URL", "SLACK_WEBHOOK_URL"], name) &&
       can(regex("^arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[a-zA-Z0-9/_+=.@-]+$", arn))
     ])
     error_message = "Only approved environment names and Secrets Manager secret ARNs are permitted."

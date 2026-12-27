@@ -165,6 +165,13 @@ resource "aws_ecs_task_definition" "backend" {
   memory                   = "1024"
   execution_role_arn       = aws_iam_role.task_execution.arn
 
+  lifecycle {
+    precondition {
+      condition     = var.backend_environment.CHECKPOINT_BACKEND != "postgresql" || contains(keys(var.backend_secret_arns), "CHECKPOINT_DATABASE_URL")
+      error_message = "PostgreSQL checkpoints require a CHECKPOINT_DATABASE_URL secret reference."
+    }
+  }
+
   volume {
     name = "application-data"
 

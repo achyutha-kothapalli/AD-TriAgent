@@ -20,8 +20,9 @@ modules, so a user selects a cloud by running Terraform in that provider root.
 
 ## Guardrails
 
-- The current app uses JSON case persistence and SQLite LangGraph checkpoints,
-  so the Terraform contract enforces one backend replica.
+- JSON cases and SQLite checkpoints are defaults; optional PostgreSQL stores do
+  not remove embedded graph and other single-writer limits. Terraform enforces
+  one backend replica.
 - `GRAPH_BACKEND=relate` is an embedded single-writer graph store and also
   requires one backend replica.
 - No API, LLM, Qdrant, Slack, or MLflow secret is written to Terraform variables
@@ -29,6 +30,6 @@ modules, so a user selects a cloud by running Terraform in that provider root.
 - Generated scenarios are seeded by an explicit one-off cloud task/job before a
   user opens the review workspace.
 
-PostgreSQL-backed application persistence, authentication/RBAC, and managed
-secret references are intentionally separate roadmap branches. They are the
-prerequisites for a production multi-replica deployment.
+PostgreSQL case persistence, optional PostgreSQL checkpoints, OIDC/RBAC and cloud
+secret references are available, subject to their own operator setup and testing.
+They do not alone establish production multi-replica readiness.
