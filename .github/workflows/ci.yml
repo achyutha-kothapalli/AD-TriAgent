@@ -33,6 +33,14 @@ jobs:
         run: uv run ruff check .
       - name: Test
         run: uv run pytest
+      - name: Produce offline retrieval regression report
+        run: uv run python -m app.retrieval_evaluation --backend tfidf --output ../data/runtime/evaluations/retrieval-ci.json
+      - name: Upload retrieval regression report
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-evaluation
+          path: data/runtime/evaluations/retrieval-ci.json
+          if-no-files-found: error
 
   frontend:
     name: Frontend type check and build

@@ -109,3 +109,11 @@ as an improvement target rather than rewriting the labels to hide it. Compare th
 optional Qdrant backend with TF-IDF on this same versioned benchmark before making
 backend-quality claims. Narrative unsupported-claim rates remain a separate
 LLM-as-judge/human-label evaluation in `app.narrative_evaluation`.
+
+CI uploads the bundled TF-IDF report as a regression artifact. It is not a
+release quality gate: the six-case synthetic fixture is too small to establish
+production performance. A retrieval outage is scored as a failure, not a
+successful abstention or valid citation. For a separately reviewed benchmark
+with calibrated `quality_gates`, pass `--require-quality-gate`; the command
+writes its report and exits nonzero if the gate is missing or fails. Maintain
+human review provenance and dataset versioning outside production telemetry.
