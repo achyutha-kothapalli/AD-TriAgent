@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: triagent-data
+spec:
+  storageClassName: triagent-azure-disk
