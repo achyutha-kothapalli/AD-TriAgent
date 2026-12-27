@@ -166,13 +166,20 @@ def evaluate_retrieval_benchmark(
         passages = guidance.get("retrieved_passages", [])[:k]
         retrieved_passages = [str(passage.get("id", "")) for passage in passages]
         cited_sources = set(retrieved_documents)
-        citation_correct = all(
+        status = guidance.get("status")
+        citation_links_valid = all(
             str(passage.get("document_id", "")) in cited_sources
             and str(passage.get("id", "")).startswith(f"{passage.get('document_id', '')}:chunk-")
             for passage in passages
         )
+        # Empty evidence is valid only for an intentional, empty no-match.
+        # Infrastructure outages and an empty "available" result must not
+        # inflate citation or abstention scores.
+        abstained = status == "no_match" and not retrieved_documents and not passages
+        citation_correct = abstained or (
+            status == "available" and bool(retrieved_documents) and bool(passages) and citation_links_valid
+        )
         citation_results.append(citation_correct)
-        abstained = guidance.get("status") in {"no_match", "unavailable"}
         if case.expect_abstention:
             abstention_results.append(abstained)
             case_results.append(
@@ -288,6 +295,11 @@ def main() -> None:
     parser.add_argument("--backend", choices=["tfidf", "qdrant"], default="tfidf")
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument(
+        "--require-quality-gate",
+        action="store_true",
+        help="Exit nonzero when a configured offline retrieval gate is absent or fails.",
+    )
+    parser.add_argument(
         "--output", type=Path, default=Path("data/runtime/evaluations/retrieval-latest.json")
     )
     args = parser.parse_args()
@@ -300,6 +312,8 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     print(report.model_dump_json(indent=2))
+    if args.require_quality_gate and report.quality_gate_passed is not True:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

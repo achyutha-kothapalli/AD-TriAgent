@@ -1,7 +1,9 @@
+import sys
 from pathlib import Path
 
 import pytest
 
+from app import retrieval_evaluation
 from app.models import FailureFamily
 from app.retrieval_evaluation import (
     DEFAULT_BENCHMARK_PATH,
@@ -105,6 +107,38 @@ def test_retrieval_evaluator_rejects_a_benchmark_for_another_corpus() -> None:
 
     with pytest.raises(ValueError, match="does not match"):
         evaluate_retrieval_benchmark(manifest, FixtureRetriever(), k=3)
+
+
+def test_unavailable_retrieval_is_not_counted_as_a_successful_abstention() -> None:
+    class UnavailableRetriever(FixtureRetriever):
+        def retrieve_for_evaluation(self, primary_family: str, question: str) -> dict:
+            return {"status": "unavailable", "sources": [], "retrieved_passages": []}
+
+    report = evaluate_retrieval_benchmark(fixture_manifest(), UnavailableRetriever(), k=3)
+
+    assert report.metrics.abstention_accuracy == 0
+    assert report.metrics.citation_correctness == 0
+    assert report.quality_gate_passed is False
+
+
+def test_required_gate_fails_closed_when_missing_and_preserves_report(tmp_path, monkeypatch) -> None:
+    manifest_path = tmp_path / "benchmark.json"
+    manifest_path.write_text(
+        fixture_manifest().model_copy(update={"quality_gates": None}).model_dump_json(), encoding="utf-8"
+    )
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(retrieval_evaluation, "create_investigation_retriever", lambda settings: FixtureRetriever())
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["retrieval_evaluation", "--benchmark", str(manifest_path), "--output", str(output), "--require-quality-gate"],
+    )
+
+    with pytest.raises(SystemExit) as exc:
+        retrieval_evaluation.main()
+
+    assert exc.value.code == 1
+    assert output.exists()
 
 
 def test_bundled_benchmark_runs_against_the_approved_local_corpus() -> None:
